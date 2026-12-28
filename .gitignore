@@ -1,0 +1,86 @@
+# Dipendenze locali e metadati
+local-research/.deps/
+.DS_Store
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Contiene il numero di serie della macchina
+local-research/config-map-*.bin
+local-research/taratura-*/
+local-research/rom-avvio/
+local-research/strumenti-analisi/
+
+# Contiene il firmware Samsung
+firmware-custom/uscita/
+
+# Copia completa della memoria della macchina: seriale, taratura e foto interne
+local-research/backup-nand*/
+
+# --- Pubblicazione: materiale che non si può o non si vuole distribuire ---
+# Firmware e manuali Samsung (vanno scaricati a parte)
+firmware-st500-globale/*
+!firmware-st500-globale/LEGGIMI.md
+firmware-tl220-usa/
+# Parti del firmware, codice decompilato e dati ricavati (li ricrea prepara.py, dove serve)
+analisi/risorse/
+analisi/pseudocodice.c.xz
+analisi/strumenti/*.bin
+analisi/strumenti/*.elf
+analisi/strumenti/*.c
+analisi/strumenti/*.pkl
+analisi/strumenti/*.txt
+analisi/strumenti/stats.json
+analisi/studio/pw_res-anteprima.png
+analisi/studio/prove-usb/originali/
+# Foto personali
+*.jpg
+*.JPG
+*.jpeg
+*.SRW
+*.srw
+*.dng
+*.tif
+# Quaderno di laboratorio: registri, copie della memoria, schermate. Restano solo gli studi
+local-research/*
+!local-research/README.md
+!local-research/mappa-comandi-usb.md
+!local-research/monitor-letture.md
+!local-research/ricerca-2026-12-28.md
+!local-research/registro-letture-03-0d.md
+!local-research/output-letture-03-2026-12-28-123115.txt
+!local-research/leggi_parametri.py
+
+# Rete di sicurezza, ovunque: copie della memoria, firmware, foto, video, registri e file locali.
+# Git distingue maiuscole e minuscole su Linux.
+*.[bB][iI][nN]
+*.[eE][lL][fF]
+*.[zZ][iI][pP]
+*.[pP][dD][fF]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[dD][nN][gG]
+*.[sS][rR][wW]
+*.[rR][aA][wW]
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.[aA][vV][iI]
+*.log
+*.pkl
+.env*
+.venv/
+.vscode/
+uscita/
+originali/
+backup-nand*/
+taratura-*/
+rom-avvio/
+config-map*
+config_data.txt
+registro*.txt
+ptesti.json
+firmware-custom/anteprima-0.5.png
