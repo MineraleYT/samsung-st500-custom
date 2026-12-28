@@ -1,78 +1,88 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Samsung ST500: firmware custom e documentazione
+# Samsung ST500: custom firmware and documentation
 
-Firmware modificato e mappa completa del firmware 1008241 della Samsung ST500, una compatta del 2010 (processore Zoran COACH, MIPS).
+**English** | [Italiano](README.it.md)
 
-*English: custom firmware and reverse-engineering notes for the Samsung ST500 (Zoran COACH, 2010): RAW from the menu, ISO 6400, extra photo styles, faster menus, USB control. Docs are in Italian. No Samsung firmware or manuals are included; you bring the official firmware. Flashing can permanently brick the camera: never rename the built images to `.elf` or put them on the SD card.*
+Modified firmware and a complete map of firmware 1008241 for the Samsung ST500, a compact camera from 2010 (Zoran COACH processor, MIPS).
 
-## Cosa aggiunge (versione 1.0)
+This page is in English; **all the other documents, and the scripts' messages, are in Italian**.
 
-- **RAW dal menu**: MENU > Fn, in tutti i modi foto (modi verificati nell'emulatore). I file si convertono con [raw_st500.py](analisi/studio/raw_st500.py).
+## What it adds (version 1.0)
+
+- **RAW from the menu**: MENU > Fn, in every photo mode (modes checked in the emulator). Convert the files with [raw_st500.py](analisi/studio/raw_st500.py).
 - **ISO 6400**.
-- **Tre stili nuovi**: Flashback, Pellicola, Anni 2000.
-- **Più veloce**: da MENU a Program 0,26 s invece di 0,68; foto successiva 0,20 s invece di 0,47. Con pose fra 1/4 e 1/2 s, dallo scatto a macchina pronta circa 1 s invece di 2 (4000×3000, Quick View spento): manca la seconda ripresa contro il rumore.
-- **Controllo dal computer via USB**, senza file speciali sulla scheda: USB su **Computer**, scheda inserita, cavo collegato a macchina spenta, accensione con ▶.
+- **Three new photo styles**: Flashback, Pellicola (film), Anni 2000 (2000s).
+- **Faster**: MENU to Program takes 0.26 s instead of 0.68; next photo 0.20 s instead of 0.47. With exposures between 1/4 and 1/2 s, shutter press to camera ready takes about 1 s instead of 2 (4000×3000, Quick View off), because the second noise-reduction exposure is skipped.
+- **Control from a computer over USB**, with no special files on the card: set USB to **Computer**, insert a card, connect the cable with the camera off, then power on with ▶ (Play).
 
-Misure, limiti e stato di ogni versione: [firmware-custom](firmware-custom/README.md).
+Measurements, limits and the status of each version: [firmware-custom](firmware-custom/README.md).
 
-## Prima di installare: leggere tutto
+## Before installing: read everything
 
-> **Si può rendere la macchina inutilizzabile per sempre.** Nessuna garanzia, tutto a proprio rischio.
+> **You can make the camera permanently unusable.** No warranty; entirely at your own risk.
 
-- È stato installato su **una sola ST500**, con il firmware globale **1008241**. Altre versioni e altri modelli, TL220 e ST550 compresi, **non sono provati**.
-- Il recupero con scatto a fondo + Play (senza Power) **non esiste sulle macchine originali**: funziona solo dopo aver modificato il blocco 0. Se quel passaggio va male e la macchina si spegne, non c'è recupero noto.
-- `installa_custom.py --installa` si ferma se nel blocco 0 non trova il recupero o se l'immagine non è fra quelle provate. **Non basta**: prima di installare, il recupero va provato davvero, da macchina spenta. Il programma va inviato subito: dopo circa 20 s la macchina non lo ha più accettato.
-- Serve una **copia completa della propria memoria**. Quella di un'altra macchina non va bene: taratura e blocchi difettosi sono diversi. Conservare la prima, fatta con il firmware ufficiale: serve per tornare indietro.
-- **Non pubblicare la propria copia**: contiene numero di serie, taratura e foto interne.
-- **0.1 e 0.2 bloccano l'avvio.** Non vanno mai installate.
-- L'aggiornamento ufficiale Samsung riscrive il blocco 0, quindi toglie il recupero (dedotto dal codice).
-- **Non toccare lo zoom insieme al mezzo scatto mentre si accende o si spegne.** Secondo i tasti e il momento, il codice azzera le impostazioni, cancella le foto interne, formatta la memoria interna o tenta di sostituire la taratura. Elenco: [Modi](wiki/modi.md).
-- Alcuni script scrivono nella memoria permanente e altri comandano subito la macchina, senza chiedere conferma: leggere prima l'[elenco](analisi/studio/prove-usb/README.md).
+- It has been installed on **one ST500 only**, with global firmware **1008241**. Other versions and other models, including the TL220 and ST550, are **untested**.
+- Recovery with full shutter press + Play (without Power) **does not exist on stock cameras**: it only works after block 0 has been modified. If that step goes wrong and the camera powers off, there is no known recovery.
+- `installa_custom.py --installa` stops if it does not find the recovery code in block 0, or if the image is not one of the tested ones. **That is not enough**: before installing, actually try the recovery, starting with the camera off. Send the program right away: after about 20 s the camera no longer accepted it.
+- You need a **full copy of your own camera's memory**. A copy from another camera will not do: calibration and bad blocks differ. Keep the first one, made with the official firmware: you need it to go back.
+- **Do not publish your copy**: it contains the serial number, calibration data and internal photos.
+- **0.1 and 0.2 prevent the camera from starting.** Never install them.
+- Samsung's official update rewrites block 0, so it removes the recovery (deduced from the code).
+- **Do not touch the zoom together with the half-pressed shutter while powering on or off.** According to the code:
 
-Non c'è una procedura guidata. La storia completa, errori compresi, è in [aggiornamento.md](analisi/studio/aggiornamento.md).
+| When | Buttons | Effect |
+|---|---|---|
+| Power on, with a card | Tele + half shutter | Tries to replace the calibration with files from the card, then deletes those files from the card |
+| Power on | Wide + half shutter | Service menu: it can update immediately or change the calibration |
+| Power on with Play, no card | Wide + half shutter | **Formats the internal memory** |
+| Power off | Wide + half shutter | **Resets the settings and deletes the internal photos** |
 
-## Costruire le immagini
+- **Some scripts write to permanent memory**, and most do not ask for confirmation: `installa_avvio.py`, `installa_custom.py`, `soccorso_blocco0.py`, `prova_scrittura.py` and `ripristino.py`. The last two need no explicit option. Others control the camera as soon as they start. Read the [full list](analisi/studio/prove-usb/README.md) first.
 
-Il firmware Samsung **non è incluso**. Basta Python 3.9 o successivo; questi comandi non toccano la macchina.
+There is no step-by-step guide. The full history, mistakes included, is in [aggiornamento.md](analisi/studio/aggiornamento.md).
 
-1. Mettere `ST500_FW_1008241.zip` in [firmware-st500-globale](firmware-st500-globale/LEGGIMI.md).
+## Building the image
+
+Samsung's firmware is **not included**. You only need Python 3.9 or later; these commands do not touch the camera.
+
+1. Put the official `ST500_FW_1008241.zip` in `firmware-st500-globale/`. SHA-256 of the zip: `0fecfed5f73c802596017ad2b7ba8bff3d89edd97bbed77cf90a297fe97b5c1c`
 2. `python3 analisi/strumenti/prepara.py`
 3. `python3 firmware-custom/costruisci.py`
 
-L'immagine finisce in `firmware-custom/uscita/`. La 1.0 deve avere questo SHA-256:
+The image is written to `firmware-custom/uscita/`. Version 1.0 must have this SHA-256:
 
 `f8efdbd52c71c7a6904f24cdd4fa2eea9395d61285246b1162135481c0929a71`
 
-> **Non rinominare l'immagine in `.elf` e non metterla sulla scheda.** Dal codice, l'aggiornamento Samsung la accetterebbe senza controllarla: cancella prima di leggere tutto, riscrive il blocco 0 (quindi toglie il recupero) e cancella le foto interne. Questa strada non è mai stata provata. `NON-INSTALLARE` nel nome serve a ricordarlo.
+> **Do not rename the image to `.elf` and do not put it on the card.** According to the code, Samsung's updater would accept it without checking it: it erases before reading everything, rewrites block 0 (which removes the recovery) and deletes the internal photos. This route has never been tried. `NON-INSTALLARE` ("do not install") in the file name is there as a reminder.
 
-Per il resto servono:
+Everything else needs:
 
-| Cosa | Dipendenze |
+| What | Dependencies |
 |---|---|
-| Collaudi | `unicorn` (provato con 2.1.4) |
-| Script USB | `pyusb` e la libreria `libusb`. Provati solo su Mac Apple Silicon con Homebrew |
+| Tests (`collauda*.py`) | `unicorn` (tested with 2.1.4) |
+| USB scripts | `pyusb` and the `libusb` library. Tested only on an Apple Silicon Mac with Homebrew |
 | `raw_st500.py tiff` | `numpy` |
-| `stili-mac` | `uv`, che scarica da solo `pillow` e `numpy` |
+| `stili-mac` | `uv`, which downloads `pillow` and `numpy` by itself |
 
-## Cosa c'è
+## What is here
 
-| Dove | Contenuto |
+| Where | Contents |
 |---|---|
-| [wiki](wiki/README.md) | Mappa delle 21.669 funzioni con nome |
-| [analisi](analisi/README.md) | Studi su colore, esposizione, interfaccia, USB, avvio e recupero, con indice |
-| [firmware-note.md](firmware-note.md) | Note iniziali in breve, con i file da non mettere sulla scheda |
-| [firmware-custom](firmware-custom/README.md) | Costruzione, collaudi e misure |
-| [carica-stili.command](carica-stili.command) | Carica gli stili in RAM su una macchina con firmware Samsung. [Come si usa](analisi/studio/stili-nuovi.md) |
-| [stili-mac](stili-mac) | Gli stessi stili applicati alle foto sul Mac |
-| [preset-st500.md](preset-st500.md) | Regolazioni colore senza modificare il firmware |
-| [azzurri](azzurri) | Tinte piatte su cui misurare il bianco, usate nei preset |
-| [local-research](local-research/README.md) | Prime prove USB in sola lettura |
+| [wiki](wiki/README.md) | Map of the 21,669 named functions |
+| [analisi](analisi/README.md) | Studies on color, exposure, interface, USB, boot and recovery, with an index |
+| [firmware-note.md](firmware-note.md) | Short early notes, including files not to put on the card |
+| [firmware-custom](firmware-custom/README.md) | Build, tests and measurements |
+| [carica-stili.command](carica-stili.command) | Loads the styles into RAM on a camera with Samsung's firmware. [How to use it](analisi/studio/stili-nuovi.md) |
+| [stili-mac](stili-mac) | The same styles, applied to photos on a Mac |
+| [preset-st500.md](preset-st500.md) | Color settings that need no firmware changes |
+| [azzurri](azzurri) | Flat color cards for measuring white balance, used by the presets |
+| [local-research](local-research/README.md) | First read-only USB tests |
 
-I documenti citano a volte foto, registri, copie della memoria ed emulatori (`emu_*.py`) che **non sono pubblicati**: alcuni sono privati, altri contengono materiale Samsung.
+The documents sometimes mention photos, logs, memory copies and emulators (`emu_*.py`) that are **not published**: some are private, others contain Samsung material.
 
-## Note
+## Notes
 
-Progetto indipendente, non legato a Samsung, Zoran o Flashback. I marchi sono dei rispettivi proprietari.
+Independent project, not affiliated with Samsung, Zoran or Flashback. Trademarks belong to their respective owners.
 
-Codice e testi originali: licenza [MIT](LICENSE). Non copre il firmware Samsung né ciò che ne deriva, comprese le immagini costruite. Restano dei rispettivi titolari anche i nomi di funzioni, i testi, le tabelle numeriche e le schermate del firmware citati in `wiki/`, `analisi/` e `firmware-custom/`.
+Original code and text: [MIT](LICENSE) license. It does not cover Samsung's firmware or anything derived from it, including the built images. The function names, texts, numeric tables and firmware screenshots quoted in `wiki/`, `analisi/` and `firmware-custom/` also remain the property of their respective owners.
