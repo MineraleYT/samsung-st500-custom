@@ -1,10 +1,10 @@
-# Messaggi interni
+# Internal messages
 
-[Inizio](README.md)
+[Home](README.md)
 
-Eventi numerati con cui le parti del firmware si parlano: tasti, fine scatto, scheda, USB. Numeri esadecimali. Per esempio `800` segnala il cambio di modo, `1e00` il cavo USB, `5400` tasti e accensione, `5b00` la configurazione USB. Altri significati e i numeri che qui mancano sono nello [studio](../analisi/studio/messaggi-parametri.md). `0`, `4734` e `ffff` non sono messaggi, ma valori letti male. In 32 punti il numero è calcolato durante l'esecuzione e non compare.
+Numbered events the parts of the firmware use to talk to each other: keys, end of a shot, card, USB. Numbers are hexadecimal. For example `800` signals a mode change, `1e00` the USB cable, `5400` the Power and Play keys, `5700` the shutter button, `5b00` the USB configuration. Other meanings are in the [study](../analisi/studio/messaggi-parametri.md#messages). `0`, `4734` and `ffff` are not messages but misread values. In rows `700`, `1e00` and `a900`, `SendMessage` is the card reader function at `8018205c`, not a generic send. In 32 places the number is computed at run time, so it is not listed.
 
-| Numero | Valori fissi usati | `HostPostMessage` | `I43_SendHCEMessage` | `HCE_WaitForMsg` |
+| Number | Fixed values used | `HostPostMessage` | `I43_SendHCEMessage` | `HCE_WaitForMsg` |
 |---|---|---|---|---|
 | `0` | `0` | `DpsInitiateStartJob` | — | — |
 | `3` | `0` | — | `HCE_ThumbnailsConstructor` | — |
@@ -117,3 +117,27 @@ Eventi numerati con cui le parti del firmware si parlano: tasti, fine scatto, sc
 | `fc00` |  | — | — | `S_SetBootEvent` |
 | `ff00` |  | — | `Accel_PostMessage` | — |
 | `ffff` | `0` | `StillStoreMain` | — | — |
+
+## Numbers found by hand
+
+The automatic list above misses these.
+
+| Number | Meaning | Sent by | Handled by |
+|---|---|---|---|
+| `1300` | The platform accepts a new mode | [`AppSetMode`](piattaforma/funzioni-04.md) | — |
+| `5000` | Another number accepted for keys. No sender found | — | [`HandleButtonMessage`](comandi/funzioni-01.md) |
+| `5a00` | Expected in the queues. No sender found (unknown) | — | [`HCE_WaitForMsg`](camera/funzioni-03.md) |
+| `5f00` | Power off: takes the interface to mode 1 | — | [`HceMain`](camera/funzioni-01.md) |
+| `6600` | Data from the serial port (deduced) | — | — |
+| `6b00` | PictBridge event | — | [`HCE_MsgBridge`](riproduzione/funzioni-02.md) |
+| `8e00` | Printer answer too large | — | — |
+| `a400` | Frame number during recording | [`StillVideoFrameCounterHandler`](video/funzioni-05.md) | — |
+| `e300` | Wait used by exposure tests | [`AeHWWait`](esposizione/funzioni-02.md) | — |
+| `eb00` | Zoom: update position (deduced) | — | [`HceMain`](camera/funzioni-01.md) |
+| `ed00` | Zoom: focus tracking (deduced) | — | [`HceMain`](camera/funzioni-01.md) |
+| `ee00` | Zoom: braking position reached | [`AfZoomDrv_SetZoomBrakePos`](fuoco/funzioni-01.md), [`Zoom_Tracking_DRV`](fuoco/funzioni-01.md), [`ZPI_Counter`](fuoco/funzioni-01.md) | [`HceMain`](camera/funzioni-01.md) |
+| `ef00` | Zoom: focus tracking (deduced) | — | [`HceMain`](camera/funzioni-01.md) |
+| `f400` | Zoom stopped: hides the indicator | [`AfZoomDrv_WaitZoomRelease_STS`](fuoco/funzioni-01.md) | [`HceMain`](camera/funzioni-01.md) |
+| `f700` | Automatic test command | [`TautologyThread`](fabbrica/funzioni-01.md) | [`Tautology_MsgHandle`](fabbrica/funzioni-01.md) |
+| `f800` | Automatic shot for a smile or closed eyes | — | [`SD_CaptureHandling`](volti/funzioni-04.md) |
+| `fb00` | Redraws the interface: faces or recognized scene | [`HCE_SendUIMsg`](camera/funzioni-03.md), [`SmartAuto_SetScene_OnPreview`](modi/funzioni-01.md) | [`HCE_UIMsgHandler`](camera/funzioni-03.md) |

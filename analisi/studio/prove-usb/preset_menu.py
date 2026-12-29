@@ -21,7 +21,7 @@ RADICE = QUI.parents[2]
 sys.path.insert(0, str(RADICE / "local-research/.deps"))
 FIRMA = bytes.fromhex("00000111f1a17904")
 TINTE = 0x801FEA3C
-CURVE = {0x801D7704: "Foto: da `801d7704`", 0x801D8F04: "Anteprima e video: da `801d8f04`"}
+CURVE = {0x801D7704: "Photo: from `801d7704`", 0x801D8F04: "Preview and video: from `801d8f04`"}
 # numero di stile: nome, Cb, Cr, tinta originale, testi del menu, testo dell'avviso
 PRESET = {4: ("Anni 70", -11, 9, (-9, 14), (140, 201), 677),
           3: ("Ambra", -8, 7, (-3, -3), (139, 200), 676),

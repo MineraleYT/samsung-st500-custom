@@ -1,32 +1,32 @@
-# Resa immagine (IPC)
+# Image rendering (IPC)
 
-[Inizio](../README.md)
+[Home](../README.md)
 
-Il modulo `IPC_…` di Samsung: sceglie riduzione del rumore, nitidezza, soppressione cromatica e correzione della distorsione in base a ISO e scena. Contiene l'interruttore **RAW** (`IPC_LoadDebugScript`).
+Samsung's `IPC_…` module: it picks noise reduction, sharpness, chroma suppression and distortion correction based on ISO and scene. It contains the **RAW** switch (`IPC_LoadDebugScript`).
 
-**186 funzioni**, 42 KB di codice.
+**186 functions**, 42 KB of code.
 
-## Funzioni studiate a mano
+## Functions studied by hand
 
-| Funzione | Cosa fa | Pagina |
+| Function | What it does | Page |
 |---|---|---|
-| `IPC_LoadDebugScript` | Legge `i:\ipc_d`: `save raw mode` attiva il RAW, `load raw mode` carica `i:\test.raw` | [funzioni-01](funzioni-01.md) |
-| `IPC_GetInfoDebug` | Punto da cui parte il controllo della modalità RAW | [funzioni-01](funzioni-01.md) |
-| `IPC_RawSave` | Scrive `RAW_nnnn.srw` con dati a 16 bit | [funzioni-01](funzioni-01.md) |
-| `IPC_Setting` | Impostazioni di resa a ogni scatto; passa anche dalla modalità RAW | [funzioni-01](funzioni-01.md) |
+| `IPC_LoadDebugScript` | Reads `i:\ipc_d`: `save raw mode` turns on RAW, `load raw mode` loads `i:\test.raw` | [funzioni-01](funzioni-01.md) |
+| `IPC_GetInfoDebug` | Where the RAW mode check starts | [funzioni-01](funzioni-01.md) |
+| `IPC_RawSave` | Writes `RAW_nnnn.srw` with 16-bit data | [funzioni-01](funzioni-01.md) |
+| `IPC_Setting` | Rendering settings for each shot; RAW mode also goes through here | [funzioni-01](funzioni-01.md) |
 
-## Funzioni più richiamate
+## Most called functions
 
 `AeSetSystemSceneMode` (26), `IPC_SetParamIndex` (19), `IPC_GetParamIndex` (18), `IPC_SetUpdateState` (16), `IPC_SetI43Header` (12), `IPC_GetI43IpMode` (12), `IPC_SetI43Param` (11), `IPC_GetISOIndex` (11), `IPC_GetLvIndex` (9), `IPC_GetCamInfo` (7), `IPC_GetInfoMode` (6), `IPC_GetInfoSv` (6)
 
-## Funzioni più grandi
+## Largest functions
 
-`IPC_GetStatisticData` (4.024 byte), `IPC_GetRectOnLDC` (2.840 byte), `IPC_VertLineComp` (1.516 byte), `IPC_RawLoad` (1.044 byte), `IsrCop` (1.032 byte), `IPC_SetMazeNoiseParam` (840 byte), `IPC_SaveDebugInfo` (764 byte), `Adj_VertLine` (724 byte), `IPC_GetInfoZoom` (676 byte), `IPC_DetectRC` (672 byte), `IPC_GetZLightIndex` (652 byte), `IPC_GetPosition` (624 byte)
+`IPC_GetStatisticData` (4,024 bytes), `IPC_GetRectOnLDC` (2,840 bytes), `IPC_VertLineComp` (1,516 bytes), `IPC_RawLoad` (1,044 bytes), `IsrCop` (1,032 bytes), `IPC_SetMazeNoiseParam` (840 bytes), `IPC_SaveDebugInfo` (764 bytes), `Adj_VertLine` (724 bytes), `IPC_GetInfoZoom` (676 bytes), `IPC_DetectRC` (672 bytes), `IPC_GetZLightIndex` (652 bytes), `IPC_GetPosition` (624 bytes)
 
-## Contenuto
+## Contents
 
-| Gruppo | Origine | Funzioni | Indirizzi | Pagina |
+| Group | Origin | Functions | Addresses | Page |
 |---|---|--:|---|---|
-| IPC: resa immagine (parte 1) | dedotto | 63 | `800879a8`–`800937d8` | [funzioni-01](funzioni-01.md) |
-| Funzioni sparse | dedotto | 19 | `801ff754`–`801ffeec` | [funzioni-01](funzioni-01.md) |
-| IPC: resa immagine (parte 2) | dedotto | 104 | `801fff8c`–`80208138` | [funzioni-01](funzioni-01.md) |
+| IPC: image rendering (part 1) | deduced | 63 | `800879a8`–`800937d8` | [funzioni-01](funzioni-01.md) |
+| Scattered functions | deduced | 19 | `801ff754`–`801ffeec` | [funzioni-01](funzioni-01.md) |
+| IPC: image rendering (part 2) | deduced | 104 | `801fff8c`–`80208138` | [funzioni-01](funzioni-01.md) |

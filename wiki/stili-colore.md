@@ -1,68 +1,68 @@
-# Stili e colore
+# Styles and color
 
-[Inizio](README.md) · [Bianco e colore](bianco/README.md) · [Resa immagine](resa/README.md)
+[Home](README.md) · [White balance and color](bianco/README.md) · [Image rendering](resa/README.md)
 
-Come il Photo Styler costruisce i suoi stili. Valori letti dalle tabelle del firmware; contrasto −2, saturazione −2 e tinta RGB concordano con le misure già fatte sulle foto. Approfondimento e proposta anni '70: [studio colore](../analisi/studio/colore.md).
+How the Photo Styler builds its styles. Values come from the firmware tables; contrast −2, saturation −2 and the RGB tint agree with measurements on photos. More details and a '70s look: [color study](../analisi/studio/colore.md).
 
-## Cosa cambia ogni stile
+## What each style changes
 
-[`SetPhotoStylePicker`](camera/funzioni-03.md) salva lo stile nella voce di configurazione `0x8a`. Per ogni stile tranne il 9 riporta RGB al centro (8/8/8), la saturazione al livello 2 e l'effetto a 0. Poi [`AwbPhotoStyler`](bianco/funzioni-01.md) applica curva, matrice, spostamento e rinforzo.
+[`SetPhotoStylePicker`](camera/funzioni-03.md) saves the style in configuration entry `0x8a`. For every style but 9 it centers RGB (8/8/8), sets saturation to level 2 and the effect to 0. Then [`AwbPhotoStyler`](bianco/funzioni-01.md) applies curve, matrix, offset and color enhancement.
 
-| N. | Stile (nome dedotto) | Curva foto | Curva anteprima e video | Matrice | Spostamento Cb / Cr | Saturazione | Altro |
-|--:|---|--:|--:|---|---|--:|---|
-| 0 | Normale | 0 | 8 | Normale | 0 / 0 | — |  |
-| 1 | Morbido | 3 | 9 | Normale | 0 / 0 | −1 |  |
-| 2 | Vivace | 0 | 8 | Normale | 0 / 0 | +2 |  |
-| 3 | Foresta | 3 | 9 | Normale | -3 / -3 | +1 | Rinforzo dei colori "Forest" |
-| 4 | Retrò | 3 | 9 | Normale | -9 / 14 | −2 |  |
-| 5 | Freddo | 0 | 8 | Normale | 12 / 0 | 0 |  |
-| 6 | Calmo | 0 | 8 | Normale | 0 / 0 | −1 | Rinforzo dei colori "Calm" |
-| 7 | Classico (bianco e nero) | 4 | 10 | Bianco e nero | 0 / 0 | 0 |  |
-| 8 | Negativo | 0 | 8 | Negativo | 0 / 0 | — | Contrasto forzato a 5 |
-| 9 | RGB personalizzato | 0 | 8 | Normale | 0 / 0 | — |  |
+| No. | Style | Photo curve | Preview and video curve | Matrix | Cb / Cr offset | Saturation | Other |
+|--:|---|--:|--:|---|---|---|---|
+| 0 | Normal | 0 | 8 | Normal | 0 / 0 | menu |  |
+| 1 | Soft | 3 | 9 | Normal | 0 / 0 | −1 | Half sharpness |
+| 2 | Vivid | 0 | 8 | Normal | 0 / 0 | +2 |  |
+| 3 | Forest | 3 | 9 | Normal | -3 / -3 | +1 | "Forest" color enhancement |
+| 4 | Retro | 3 | 9 | Normal | -9 / 14 | −2 |  |
+| 5 | Cool | 0 | 8 | Normal | 12 / 0 | 0 |  |
+| 6 | Calm | 0 | 8 | Normal | 0 / 0 | −1 | "Calm" color enhancement |
+| 7 | Classic (black and white) | 4 | 10 | Black and white | 0 / 0 | — |  |
+| 8 | Negative | 0 | 8 | Negative | 0 / 0 | menu | Contrast forced to 5 (inverted) |
+| 9 | Custom RGB | 0 | 8 | Normal | sliders | menu, reset to 0 |  |
 
-I nomi sono abbinati in base all'ordine dei testi interni e al comportamento. Retrò si chiama "Sepia", Classico "Black & White". Lo stile Morbido dimezza la nitidezza; `IPC_forPhotoStyler_Soft` è vuota. I rinforzi dei colori, compreso quello dello stile Normale, si spengono da ISO 400 circa.
+Names are matched by the order of the internal texts and by behavior (deduced). The code calls Retro "Sepia" and Classic "Black & White". `IPC_forPhotoStyler_Soft` is empty. Normal photos also have a color enhancement ("Capture"); all enhancements switch off from about ISO 400.
 
-[`AeSetPhotoStylerGamma`](esposizione/funzioni-02.md) carica le curve 8, 9 e 10, che servono ad anteprima e video. A ogni scatto [`AeSetGammaCapture`](esposizione/funzioni-02.md) carica invece **0, 3 o 4**, e in Beauty Shot 5, 6 o 7. Cambiare solo 8, 9 e 10 non cambia le foto.
+[`AeSetPhotoStylerGamma`](esposizione/funzioni-02.md) loads curves 8, 9 and 10, used for preview and video. At every shot [`AeSetGammaCapture`](esposizione/funzioni-02.md) loads **0, 3 or 4** instead, or 5, 6 or 7 in Beauty Shot. Changing only 8, 9 and 10 does not change photos.
 
-Il contrasto scelto prima dello stile resta attivo, tranne con Negativo. Con il flash, i preset del bianco e il Custom Set vengono ignorati; tinta e stile funzionano.
+A contrast chosen before the style stays active, except with Negative. With flash, white balance presets and Custom Set are ignored; tint and style still work.
 
-## I cursori RGB
+## The RGB sliders
 
-I tre cursori non cambiano la luminosità: diventano soltanto uno spostamento di tinta uguale in tutta la foto. Con R, G e B misurati come distanza dal centro:
+The three sliders do not change brightness: they only shift the tint by the same amount over the whole photo. With R, G and B measured as distance from the center:
 
 - ΔCb = −((44·R + 85·G − 128·B + 32) / 64)
 - ΔCr = (128·R − 108·G − 21·B + 32) / 64
 
-Uno scatto di R vale quindi circa −0,7 Cb e +2 Cr. Uno stile predefinito può arrivare dove i cursori non arrivano perché cambia anche curva e rinforzo dei colori.
+So one step of R is about −0.7 Cb and +2 Cr. A built-in style can go where the sliders cannot, because it also changes the curve and the color enhancement.
 
-## Matrici da RGB a YCbCr
+## RGB to YCbCr matrices
 
-Tabella `awbsColorConversion`, valori divisi per 512.
+Table `awbsColorConversion`, values divided by 512.
 
-| N. | Uso | Y | Cb | Cr | Indirizzo |
+| No. | Use | Y | Cb | Cr | Address |
 |--:|---|---|---|---|---|
-| 0 | Normale | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feb08` |
-| 1 | Bianco e nero | 154, 300, 58 | 0, 0, 0 | 0, 0, 0 | `801febbc` |
-| 2 | Negativo | 154, 300, 58 | 111, 210, -321 | -340, 280, 60 | `801fea68` |
-| 3 | Foto con flash | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feacc` |
+| 0 | Photo, low ISO | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feb08` |
+| 1 | Black and white | 154, 300, 58 | 0, 0, 0 | 0, 0, 0 | `801febbc` |
+| 2 | Negative | 154, 300, 58 | 111, 210, -321 | -340, 280, 60 | `801fea68` |
+| 3 | Photo with flash | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feacc` |
 | 4 | Video | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feae0` |
-| 5 | Anteprima | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feaf4` |
-| 6 | Uso non trovato | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feab8` |
-| 7 | Foto, ISO 400 circa | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feaa4` |
-| 8 | Foto, ISO 800 circa | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea90` |
-| 9 | Foto, ISO 1600 e oltre | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea7c` |
-| 10 | Foto, cartella colori ("Fnac") | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea54` |
+| 5 | Preview | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feaf4` |
+| 6 | Use not found | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feab8` |
+| 7 | Photo, about ISO 280–565 | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801feaa4` |
+| 8 | Photo, about ISO 565–1130 | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea90` |
+| 9 | Photo, above about ISO 1130 | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea7c` |
+| 10 | Photo, color chart ("Fnac") | 154, 300, 58 | -111, -210, 321 | 340, -280, -60 | `801fea54` |
 
-Le matrici a colori sono uguali. Per cambiare tutte le foto servono la 0, 3, 7, 8, 9 e 10.
+All color matrices are the same, except Negative, which flips the signs. To change every photo, edit 0, 3, 7, 8, 9 and 10.
 
-## Curve di tono
+## Tone curves
 
-`ulCapGamma`, indirizzo `801d6b04`, contiene 14 curve da 256 parole (1024 byte ciascuna). Ingresso e uscita vanno da 0 a 4095.
+`ulCapGamma`, address `801d6b04`, holds 14 curves of 256 words (1024 bytes each). Input and output go from 0 to 4095.
 
-Ogni parola contiene il valore di uscita (bit 13 e superiori) e la pendenza (13 bit bassi, divisa per 256, per ogni unità d'ingresso). L'ordine in memoria non è quello della curva:
+Each word holds the output value (bits 13 and up) and the slope (low 13 bits, divided by 256, per input unit). The order in memory is not the order of the curve:
 
-| Ingresso | Passo | Posizioni nella tabella |
+| Input | Step | Positions in the table |
 |---|--:|---|
 | 0–15 | 1 | 0–15 |
 | 16–127 | 4 | 132–159 |
@@ -70,33 +70,33 @@ Ogni parola contiene il valore di uscita (bit 13 e superiori) e la pendenza (13 
 | 512–2047 | 16 | 160–255 |
 | 2048–4095 | 32 | 64–127 |
 
-Le posizioni 128–131 non sono usate. Lo schema viene da [`AppConvertGammaLut`](piattaforma/funzioni-04.md). Le curve lette così risultano continue nei punti di giunzione.
+Positions 128–131 are not used. The layout comes from [`AppConvertGammaLut`](piattaforma/funzioni-04.md). Read this way, the curves are continuous where the pieces meet.
 
-Uscita per alcuni valori d'ingresso:
+Output for some input values:
 
-| Curva | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 3072 | 4095 | Usata da |
+| Curve | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 3072 | 4095 | Used by |
 |--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
-| 0 | 94 | 296 | 648 | 1202 | 1955 | 2770 | 3600 | 3939 | 4095 | Foto: Normale, Vivace, Freddo, Calmo, Negativo, RGB |
+| 0 | 94 | 296 | 648 | 1202 | 1955 | 2770 | 3600 | 3939 | 4095 | Photo: Normal, Vivid, Cool, Calm, Negative, Custom RGB |
 | 1 | 76 | 255 | 594 | 1152 | 1955 | 2837 | 3615 | 3939 | 4095 |  |
 | 2 | 42 | 163 | 524 | 1124 | 1955 | 2837 | 3615 | 3939 | 4095 |  |
-| 3 | 100 | 304 | 640 | 1216 | 2112 | 3248 | 3840 | 4016 | 4082 | Foto: Morbido, Foresta, Retrò |
-| 4 | 61 | 192 | 448 | 944 | 1968 | 3440 | 3968 | 4048 | 4080 | Foto: Classico |
-| 5 | 95 | 300 | 650 | 1262 | 2129 | 3005 | 3676 | 3954 | 4095 | Foto: Beauty Shot |
-| 6 | 95 | 300 | 651 | 1324 | 2225 | 3096 | 3723 | 3986 | 4095 | Foto: Beauty Shot |
-| 7 | 95 | 300 | 651 | 1370 | 2334 | 3173 | 3787 | 4033 | 4095 | Foto: Beauty Shot |
-| 8 | 41 | 184 | 460 | 903 | 1574 | 2408 | 3412 | 3916 | 4095 | Anteprima e video, come 0 |
-| 9 | 38 | 179 | 439 | 913 | 1628 | 2757 | 3720 | 3999 | 4095 | Anteprima e video, come 3 |
-| 10 | 23 | 110 | 292 | 661 | 1396 | 2813 | 3896 | 4048 | 4095 | Anteprima e video, come 4 |
+| 3 | 100 | 304 | 640 | 1216 | 2112 | 3248 | 3840 | 4016 | 4082 | Photo: Soft, Forest, Retro |
+| 4 | 61 | 192 | 448 | 944 | 1968 | 3440 | 3968 | 4048 | 4080 | Photo: Classic |
+| 5 | 95 | 300 | 650 | 1262 | 2129 | 3005 | 3676 | 3954 | 4095 | Photo: Beauty Shot |
+| 6 | 95 | 300 | 651 | 1324 | 2225 | 3096 | 3723 | 3986 | 4095 | Photo: Beauty Shot |
+| 7 | 95 | 300 | 651 | 1370 | 2334 | 3173 | 3787 | 4033 | 4095 | Photo: Beauty Shot |
+| 8 | 41 | 184 | 460 | 903 | 1574 | 2408 | 3412 | 3916 | 4095 | Preview and video, same styles as 0 |
+| 9 | 38 | 179 | 439 | 913 | 1628 | 2757 | 3720 | 3999 | 4095 | Preview and video, same styles as 3 |
+| 10 | 23 | 110 | 292 | 661 | 1396 | 2813 | 3896 | 4048 | 4095 | Preview and video, same styles as 4 |
 | 11 | 41 | 186 | 461 | 948 | 1714 | 2551 | 3470 | 3931 | 4094 |  |
 | 12 | 41 | 186 | 462 | 995 | 1791 | 2628 | 3514 | 3963 | 4095 |  |
 | 13 | 41 | 186 | 462 | 1029 | 1879 | 2693 | 3574 | 4009 | 4095 |  |
 
-## Vie per un look personalizzato
+## Ways to get a custom look
 
-| Via | Cosa cambia | Rischio | Stato |
+| Way | What it changes | Risk | Status |
 |---|---|---|---|
-| Menu della macchina | Tinta, saturazione, contrasto, nitidezza | Nessuno | Disponibile ora |
-| [Controllo USB](controllo-remoto-usb.md), scrittura in memoria | Curva, matrice, spostamento; sparisce allo spegnimento | Medio | Provato |
-| Firmware modificato | Tutto, in modo permanente | Alto: può rendere inutilizzabile la macchina | Installato su una sola macchina |
+| Camera menu | Tint, saturation, contrast, sharpness | None | Available now |
+| [USB control](controllo-remoto-usb.md), writing to memory | Curve, matrix, offset; lost at power off | Medium | Tested |
+| [Modified firmware](../firmware-custom/README.md) | Everything, permanently | High: can make the camera unusable | Installed on one camera only |
 
-Per un look anni '70 basta partire dai menu: contrasto −2, poi Retrò. Per valori su misura le tabelle sono la curva 3 (foto, `801d7704`), la curva 9 (anteprima e video) e la voce 4 di `awbCbCrOffset` (`801fea4c`: due valori a 16 bit, Cb e Cr). La saturazione di Retrò è già −2. Le curve 3 e 9 valgono anche per Morbido e Foresta.
+For a '70s look the menus are enough: contrast −2, then Retro. For custom values the tables are curve 3 (photo, `801d7704`), curve 9 (preview and video) and pair 4 of `awbCbCrOffset` (`801fea4c`: two 16-bit values, Cb and Cr). Retro saturation is already −2. Curves 3 and 9 are shared with Soft and Forest.

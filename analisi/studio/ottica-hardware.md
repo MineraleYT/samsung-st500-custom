@@ -1,449 +1,347 @@
-# Fuoco, zoom, stabilizzatore, volti e hardware
+# Focus, zoom, stabilizer, faces and hardware
 
-Studio del firmware globale 1008241 della Samsung ST500. Solo lettura del codice: nessuna prova sulla macchina.
+Global ST500 firmware 1008241, read from the code only. Facts without a mark are **seen** in the code or data; *deduced* and *unknown* are marked. Pins are written `group.number`, for example 6.13.
 
-**Come leggere i gradi di certezza**
+## Summary
 
-- **Visto**: si legge nel codice o nei dati.
-- **Dedotto**: è la spiegazione più probabile di ciò che si vede.
-- **Non so**: non risulta dal codice letto.
+- 11 zoom positions, 27 to 125 mm equivalent.
+- Normal autofocus makes **a single fine scan**. The double scan (coarse, then fine) exists but is never chosen.
+- In video the zoom never goes fully wide: it starts from 31 mm in HD and 47 mm in the small sizes.
+- The stabilizer is a separate processor with its own firmware, on I2C.
+- Pin 0.2 is an **internal test point** (`TEST_TP1`). If high at power on, the camera behaves differently.
+- A debug serial port is open at start-up: 115200 baud, pins 7.0 and 7.1. Its console closes when the main program starts.
 
-Se una frase non porta indicazioni, è *visto*. I piedini sono scritti `gruppo.numero` (per esempio 6.13).
+## 1. Focus
 
-## In breve
-
-- L'obiettivo ha 11 posizioni di zoom, da 27 a 125 mm equivalenti.
-- L'autofocus normale fa **una sola passata fine**. La passata doppia (grossa e poi fine) esiste ma non viene mai scelta.
-- In video lo zoom non torna mai al grandangolo massimo: parte da 31 mm in HD e da 47 mm nei formati piccoli.
-- Lo stabilizzatore è un processore separato, con un firmware suo, collegato con due fili (I2C).
-- Il piedino 0.2 è un **punto di prova interno** (`TEST_TP1`). Se è alto all'accensione, la macchina cambia comportamento.
-- La porta seriale di debug è già aperta all'avvio: 115200 baud, piedini 7.0 e 7.1. La console si chiude però quando parte il programma principale.
-- Nei gruppi studiati non ho trovato un microcontrollore separato per tasti e alimentazione.
-
----
-
-## 1. Messa a fuoco
-
-### Chi fa cosa
-
-| Funzione | Indirizzo | Compito |
+| Function | Address | Job |
 |---|---|---|
-| `Af_Control_Main` | `80068a58` | Riceve tutti i comandi (numeri sotto `0x27`) |
-| `Af_Saf_MainSequence` | `80709220` | Fuoco singolo, a mezzo scatto |
-| `Af_Thread` | — | Thread del fuoco: evento bit 0 = passo del fuoco continuo, bit 3 = ferma |
-| `Af_Caf_Vd_Isr` | — | A ogni quadro sveglia il fuoco continuo |
-| `Af_Get_AreaInfo` | `800693fc` | Sceglie le finestre di misura |
-| `Af_Calc_TargetData` | `80813d18` | Sceglie la finestra vincente |
-| `Af_Calc_LowCon_Dis` | `80816430` | Distanza di ripiego se il contrasto è basso |
+| `Af_Control_Main` | `80068a58` | Receives every command (numbers below `0x27`) |
+| `Af_Saf_MainSequence` | `80709220` | Single focus, at half shutter |
+| `Af_Thread` | — | Focus thread: event bit 0 = continuous AF step, bit 3 = stop |
+| `Af_Caf_Vd_Isr` | — | Wakes continuous AF at every frame |
+| `Af_Get_AreaInfo` | `800693fc` | Chooses the measuring windows |
+| `Af_Calc_TargetData` | `80813d18` | Chooses the winning window |
+| `Af_Calc_LowCon_Dis` | `80816430` | Fallback distance for low contrast |
 
-Comandi riconosciuti di `Af_Control_Main`: 8 apre lo zoom, 9 lo chiude, `0x1f`/`0x20` rilevano il movimento, `0x21` guida sonora dell'autoscatto con volti, `0x23` zoom minimo per il video, `0x25` preparazione all'avvio. Altri comandi coprono taratura, fuoco continuo, macro e una misura di 52 campioni a fuoco fermo per lo sfarfallio delle lampade.
+`Af_Control_Main` commands: 8 opens the zoom, 9 closes it, `0x1f`/`0x20` detect motion, `0x21` self-timer guide sound with faces, `0x23` minimum zoom for video, `0x25` start-up preparation. Others cover calibration, continuous AF, macro and a 52-sample measurement of lamp flicker.
 
-### Fuoco singolo, passo per passo
+### Single focus
 
-1. Prepara i dati e ferma il fuoco continuo.
-2. Se la scena è buia e la lampada AF è attiva (impostazione `0x13`), accende la lampada.
-3. Sceglie il tipo di scansione. `Af_Get_MinTime_ScanMode` (`80813fe8`) **restituisce sempre 1**: una sola scansione fine.
-4. Muove il fuoco e misura il contrasto in 9 finestre con 2 filtri, fino a 59 campioni.
-5. Se non trova un picco, fa una seconda scansione.
-6. Calcola il punto esatto con una parabola su 3 campioni (`Af_Calc_InterPos_3P_Quad`).
-7. Va nel punto scelto e recupera il gioco meccanico (10 passi).
+1. Prepares the data and stops continuous AF.
+2. Turns on the AF lamp if the scene is dark and entry `0x13` is on.
+3. Chooses the scan. `Af_Get_MinTime_ScanMode` (`80813fe8`) **always returns 1**: one fine scan.
+4. Moves the focus and measures contrast in 9 windows with 2 filters, up to 59 samples.
+5. Without a peak, scans again.
+6. Finds the exact point with a parabola on 3 samples (`Af_Calc_InterPos_3P_Quad`).
+7. Goes there and takes up the mechanical play (10 steps).
 
-**Quale finestra vince.** Il codice scarta le finestre con un valore sotto il 10% della migliore. Fra quelle rimaste prende la **posizione più alta, cioè il soggetto più vicino**. Le altre finestre valide abbastanza vicine a quella posizione vengono anch'esse segnate come a fuoco.
+**Which window wins.** Windows below 10% of the best are dropped. Among the rest it takes the **highest position, i.e. the nearest subject**. Other valid windows close enough are marked in focus too.
 
-**Se nessuna finestra è valida**, usa una distanza di ripiego:
+**With no valid window** it uses a fixed distance:
 
-| Caso | Distanza |
+| Case | Distance |
 |---|---|
-| Normale | 2,0–2,5 m secondo lo zoom |
+| Normal | 2.0–2.5 m, by zoom |
 | Macro | 50 cm |
 | Super macro | 5 cm |
 | Smart Auto macro | 2 m |
-| Scene interne 9, `0xc`, `0x10`, `0x11`, `0x13`, `0x14` (dedotto: notte, fuochi, paesaggio e simili) | infinito |
-| Scene `0x15`–`0x17` | 2 m |
-| Scena `0xf` | 50 cm |
+| Internal scenes 9, `0xc`, `0x10`, `0x11`, `0x13`, `0x14` (deduced: night, fireworks, landscape and similar) | infinity |
+| Scenes `0x15`–`0x17` | 2 m |
+| Scene `0xf` | 50 cm |
 
-### Distanze esplorate
+### Scanned distances
 
-Le 11 colonne sono i livelli di zoom, dal grandangolo al tele. Valori in mm.
+The 11 values are the zoom levels, wide to tele, in mm.
 
-| Modo | Limite vicino | Limite lontano |
+| Mode | Near limit | Far limit |
 |---|---|---|
-| Normale | 800 per tutti | infinito |
+| Normal | 800 for all | infinity |
 | Macro | 50 80 200 300 300 300 350 350 400 450 500 | 800 |
 | Super macro | 30 | 80 |
 | Smart Auto macro | 30 80 200 300 300 300 350 350 400 450 500 | 300 400 400 900 900 1000 … |
 
-La scansione supera un po' questi limiti: 17–84 passi verso vicino, 33–81 verso lontano. Il limite meccanico va da −160 a 723 passi e non cambia con il modo.
+The scan goes a little further: 17–84 steps nearer, 33–81 farther. The mechanical range is −160 to 723 steps.
 
-### Soglie
+### Thresholds
 
-| Soglia | Valore |
+| Threshold | Value |
 |---|---|
-| Valore minimo di contrasto (`T_AF_VAL_THRES`) | 501 |
-| Calo che conferma il picco: normale / macro / super macro / auto / Smart Auto macro | 15 / 30 / 35 / 30 / 23 % |
-| Campioni in calo richiesti, stesso ordine | 2 / 3 / 5 / 2 / 2 |
-| Luce sotto cui si accende la lampada | da 64 (grandangolo) a 80 (tele); dedotto in sedicesimi, quindi LV 4–5 |
-| Movimento rilevato | 110% |
-| Movimento assente | 105–110% |
+| Minimum contrast (`T_AF_VAL_THRES`) | 501 |
+| Drop that confirms a peak: normal / macro / super macro / auto / Smart Auto macro | 15 / 30 / 35 / 30 / 23 % |
+| Falling samples needed, same order | 2 / 3 / 5 / 2 / 2 |
+| Light below which the lamp turns on | 64 (wide) to 80 (tele); deduced sixteenths, so LV 4–5 |
+| Motion detected | 110% |
+| No motion | 105–110% |
 
-Esiti di `Af_Judgement`: 1 limite raggiunto, 3 e 6 riuscito, 4 e 5 misura instabile, 7 nessun picco, 99 contrasto basso. I codici `0xb` e `0x22` esistono, ma non so nominarli con sicurezza.
+Results of `Af_Judgement`: 1 limit reached, 3 and 6 success, 4 and 5 unstable, 7 no peak, 99 low contrast. `0xb` and `0x22` also exist, meaning unknown.
 
-### Fuoco continuo
+### Continuous focus
 
-Parte solo se fuoco, zoom e diaframma sono fermi, l'obiettivo è aperto e non c'è un menu aperto.
+Runs only if focus, zoom and aperture are still, the lens is open and no menu is open.
 
-| Stato | Cosa fa |
+| State | What it does |
 |---|---|
-| 0 | Attende 3 quadri |
-| 1 | Attende una scena stabile: 6 quadri entro il 12%, al massimo 45 |
-| 2 | Prova la direzione |
-| 3 | Sale verso il contrasto migliore |
-| 4 | Torna al picco |
-| 5 | Controlla il picco |
-| 6 | Osserva la scena |
-| 7 | Fuoco fisso |
+| 0 | Waits 3 frames |
+| 1 | Waits for a stable scene: 6 frames within 12%, at most 45 |
+| 2 | Tries a direction |
+| 3 | Climbs toward the best contrast |
+| 4 | Returns to the peak |
+| 5 | Checks the peak |
+| 6 | Watches the scene |
+| 7 | Fixed focus |
 
-In osservazione riparte dopo circa 16 quadri se la scena cambia. Le soglie sono 10%, 20% e 90%, secondo il caso. Usa finestre piccole o grandi e due filtri, scelti con soglie 2000 e 4000.
+It restarts about 16 frames after a scene change, with thresholds of 10%, 20% and 90%. Small or large windows and two filters are chosen with thresholds 2000 and 4000.
 
-### Aree, volti, tocco e inseguimento
+### Areas, faces, touch and tracking
 
-- **Multipunto o centro**: griglia di 9 finestre. Il centro misura 48×36 su un'immagine di 320×240, da (136,102).
-- **Volti** (`sSysSet+0xda` = 2): finestra costruita sul volto principale.
-- **Inseguimento** (valore 3): finestra sull'oggetto seguito, con soglia del 10%.
-- **Scatto con un tocco** (valore 6): finestra larga 173 punti su uno schermo di 960×240.
-- **Fuoco manuale**: 100 distanze fino a 50 mm (`T_MFDist_100`, `8007fdc0`). Il limite vicino segue la tabella macro dello zoom.
+- **Multi or center**: 9 windows. The center one is 48×36 on a 320×240 image, from (136,102).
+- **Faces** (`sSysSet+0xda` = 2): a window on the main face.
+- **Tracking** (3): a window on the tracked object, 10% threshold.
+- **One-touch shot** (6): a window 173 points wide on the 960×240 screen.
+- **Manual focus**: 100 distances down to 50 mm (`T_MFDist_100`, `8007fdc0`).
 
-### Movimento del motore del fuoco
-
-Motore passo-passo. Velocità normale 714, apertura 900, richiusura 200, ricerca della posizione iniziale 153 (dedotto: passi al secondo). Se la ricerca dell'origine supera 800 passi, segnala errore.
-
----
+The focus motor is a stepper: normal speed 714, opening 900, closing 200, homing 153 (deduced: steps per second). More than 800 homing steps is an error.
 
 ## 2. Zoom
 
-### Tabelle (da `80623488` a `80623a68`)
+Tables from `80623488` to `80623a68`:
 
-| Livello | Equivalente mm | Focale mm | `T_FNO` | Diaframma dedotto | Impulsi del motore |
+| Level | Equivalent mm | Focal mm | `T_FNO` | Aperture (deduced) | Motor pulses |
 |--:|--:|--:|--:|--:|--:|
-| 0 | 27 | 5,0 | 116 | f/3,5 | 25904 |
-| 1 | 31 | 5,5 | 121 | f/3,7 | 71444 |
-| 2 | 37 | 6,7 | 135 | f/4,1 | 107022 |
-| 3 | 47 | 8,6 | 156 | f/4,7 | 144024 |
-| 4 | 60 | 10,8 | 182 | f/5,5 | 179602 |
-| 5 | 74 | 13,3 | 135 | f/4,1 | 216603 |
-| 6 | 88 | 15,9 | 152 | f/4,6 | 253604 |
-| 7 | 100 | 18,1 | 167 | f/5,1 | 289182 |
-| 8 | 111 | 20,1 | 181 | f/5,5 | 326184 |
-| 9 | 118 | 21,3 | 190 | f/5,8 | 361762 |
-| 10 | 125 | 21,8 | 194 | f/5,9 | 401609 |
+| 0 | 27 | 5.0 | 116 | f/3.5 | 25904 |
+| 1 | 31 | 5.5 | 121 | f/3.7 | 71444 |
+| 2 | 37 | 6.7 | 135 | f/4.1 | 107022 |
+| 3 | 47 | 8.6 | 156 | f/4.7 | 144024 |
+| 4 | 60 | 10.8 | 182 | f/5.5 | 179602 |
+| 5 | 74 | 13.3 | 135 | f/4.1 | 216603 |
+| 6 | 88 | 15.9 | 152 | f/4.6 | 253604 |
+| 7 | 100 | 18.1 | 167 | f/5.1 | 289182 |
+| 8 | 111 | 20.1 | 181 | f/5.5 | 326184 |
+| 9 | 118 | 21.3 | 190 | f/5.8 | 361762 |
+| 10 | 125 | 21.8 | 194 | f/5.9 | 401609 |
 
-- Il diaframma è **dedotto** dividendo `T_FNO` per 33: i due estremi diventano 3,5 e 5,9. La scala non è scritta nel codice.
-- Il salto fra i livelli 4 e 5 è reale nei dati. Il motivo non lo so. Potrebbe essere un cambio di apertura del diaframma.
-- L'unità degli "impulsi" non è chiara: i controlli sul motore usano numeri molto più piccoli (centinaia).
+- Aperture is `T_FNO` / 33, which gives 3.5 and 5.9 at the ends. The scale is not in the code.
+- The jump between levels 4 and 5 is real; the reason is unknown.
+- The unit of the pulses is unclear: motor checks use numbers in the hundreds.
 
-### Motore
+### Motor
 
-Motore in corrente continua con due uscite a impulsi (156.250 Hz): 4.4 per il tele e 4.5 per il grandangolo. `Uniform_Driving` (`800678d0`) corregge la potenza fra 15 e 63 per tenere costante la velocità. Un sensore sul piedino 0.0 indica la posizione di riposo; uno su 0.1 conta gli impulsi. Il gioco meccanico viene compensato a ogni cambio di verso: viene dalla taratura (`0x2f9`) se `0x198` vale `0xaa`, altrimenti vale −50.
+DC motor with two pulsed outputs (156,250 Hz): 4.4 tele, 4.5 wide. `Uniform_Driving` (`800678d0`) adjusts power between 15 and 63 for a constant speed. Pin 0.0 senses the rest position, 0.1 counts pulses. Backlash is compensated at every reversal: from calibration (`0x2f9`) if `0x198` is `0xaa`, otherwise −50.
 
-### Apertura, chiusura ed errori
+`CHK_Zoom_Error` (`80067240`) checks the motor every 5 ms:
 
-`CHK_Zoom_Error` (`80067240`) controlla il motore ogni 5 ms.
-
-| Situazione | Reazione |
+| Situation | Reaction |
 |---|---|
-| Fermo per 10 controlli all'apertura | Richiude il fuoco e riprova |
-| Fermo per 100 controlli (0,5 s) all'apertura | Chiude lo zoom e dà errore |
-| Fermo durante l'uso | A 10 inverte, a 20 riprova, a 120 dà errore |
-| Fermo per 100 controlli in chiusura | Errore |
-| 826 impulsi senza vedere il sensore di riposo | Errore |
+| Still for 10 checks while opening | Closes the focus and retries |
+| Still for 100 checks (0.5 s) while opening | Closes the zoom, error |
+| Still during use | At 10 reverses, at 20 retries, at 120 error |
+| Still for 100 checks while closing | Error |
+| 826 pulses without seeing the rest sensor | Error |
 
-In caso di errore il codice simula la pressione del tasto di spegnimento.
+On error the code simulates the power key.
 
-L'obiettivo si apre molto presto, in un thread avviato da `InitPreBootProc1` (`80003430`). Si apre solo se la macchina parte in un modo di scatto, con il tasto di accensione, senza richiesta di aggiornamento e con `TEST_TP1` basso.
+The lens opens very early, in a thread started by `InitPreBootProc1` (`80003430`), only in a shooting mode, with the power key, without an update request and with `TEST_TP1` low.
 
 ### Video
 
-`Af_GetMinZoomLevel` (`80064d6c`) limita il grandangolo quando il modo è `0x18` (video):
+`Af_GetMinZoomLevel` (`80064d6c`) limits the wide end in mode `0x18`:
 
-| Impostazione 9 | Livello minimo | Focale |
+| Entry 9 | Lowest level | Focal |
 |---|--:|--:|
-| 0 o 1 (dedotto: HD 1280×720) | 1 | 31 mm |
-| 2 o 3 (dedotto: formati piccoli 4:3) | 3 | 47 mm |
+| 0 or 1 (HD 1280×720) | 1 | 31 mm |
+| 2 or 3 (small 4:3 sizes) | 3 | 47 mm |
 
-Per i valori 2 e 3 il motivo è nel nome della funzione che restituisce il livello, `…EscapingLDC`: serve a evitare la correzione della distorsione.
+For 2 and 3 the function name says why, `…EscapingLDC`: it avoids distortion correction.
 
-Il collegamento con l'HD è dedotto da `InitDZoomStep` (`8005651c`), che per i valori 0 e 1 prepara una finestra di 1280×720.
+### Digital zoom
 
-### Zoom digitale
+- 40 steps for photos, 20 for video.
+- Crops the sensor from 4000×3000 to 816×612, **up to 4.9×** (`DZoomStep_12M_NormalSize`, `80055268`). The preview crop goes from 1332×250 to 276×52, so at full zoom it has little real detail.
+- Other tables serve wide and 3:2 sizes (entry `0x2a`).
+- Blocked in some modes, with face or tracking areas and during person recognition (`GetDZoomDisableFlag`).
 
-- 40 passi in foto, 20 in video.
-- Lavora ritagliando il sensore: da 4000×3000 a 816×612, cioè **fino a 4,9×** (`DZoomStep_12M_NormalSize`, `80055268`).
-- La finestra dello schermo viene ritagliata in parallelo, da 1332×250 a 276×52. Al massimo ingrandimento l'anteprima ha quindi pochi dati reali.
-- Tabelle diverse per i formati larghi e per il formato 3:2 (impostazione `0x2a`).
-- È bloccato in alcuni modi, con area volti o inseguimento, e durante il riconoscimento delle persone (`GetDZoomDisableFlag`).
+## 3. Optical stabilizer
 
----
+Software I2C: 9.0 data, 9.1 clock, 7-bit address **`0x24`** (`0x48` write, `0x49` read). An EEPROM is on the same bus at `0x50`. Pin 6.13 gives power, 6.14 selects normal use (1) or firmware writing (0), 6.15 is reset. Commands are 16-bit, high byte first, plus a check byte, all through `OIS_Run_Cmd` (`8005b1c0`).
 
-## 3. Stabilizzatore ottico
-
-### Collegamento
-
-Due fili I2C comandati dal programma: 9.0 dati, 9.1 clock. Indirizzo **`0x24` a 7 bit** (`0x48` scrittura, `0x49` lettura). Sullo stesso bus c'è una memoria EEPROM a `0x50`. Il piedino 6.13 dà corrente, 6.14 sceglie fra uso normale (1) e scrittura del firmware (0), 6.15 è il reset.
-
-Ogni comando ha 16 bit, con il byte alto prima, più un byte di controllo. Tutto passa da `OIS_Run_Cmd` (`8005b1c0`).
-
-### Comandi
-
-| Comando | Significato |
+| Command | Meaning |
 |---|---|
-| `0x0010` | Ferma il centraggio |
-| `0x0011` | Torna al centro (attesa fino a 600 ms) |
-| `0x0311`, `0x0411` | Altri ritorni al centro (50 e 40 ms) |
-| `(zoom<<8) \| 0x0012` | Attiva per foto |
-| `(zoom<<8) \| 0x1012` | Attiva per video |
-| `0x009c` | Limita il giroscopio, allo scatto pieno |
-| `0x1498` | "HPS", 80 ms, prima dello scatto |
-| `0x3022` | Controllo del sistema; risposta corretta `0x3f` |
-| `0x3090` | Centraggio di fabbrica, 30 s |
-| `0x3091` | Usato all'avvio |
-| `0x1153`, `0x1154`, `0x1158`, `0x1159` | Letture dei sensori di posizione |
-| `0x0070` | Versione del firmware |
-| `0x20a3` | Scrive un registro interno |
-| `0x2050` | Segna la produzione |
+| `0x0010` | Stops centering |
+| `0x0011` | Returns to center (waits up to 600 ms) |
+| `0x0311`, `0x0411` | Other returns to center (50 and 40 ms) |
+| `(zoom<<8) \| 0x0012` | On, for photos |
+| `(zoom<<8) \| 0x1012` | On, for video |
+| `0x009c` | Limits the gyroscope, at full shutter |
+| `0x1498` | "HPS", 80 ms, before the shot |
+| `0x3022` | System check; right answer `0x3f` |
+| `0x3090` | Factory centering, 30 s |
+| `0x3091` | Used at start-up |
+| `0x1153`, `0x1154`, `0x1158`, `0x1159` | Position sensor readings |
+| `0x0070` | Firmware version |
+| `0x20a3` | Writes an internal register |
+| `0x2050` | Marks production |
 
-Risposte: `0xa1` e `0xa2` centraggio riuscito, 0 nessuna risposta.
+Answers: `0xa1` and `0xa2` centering done, 0 no answer.
 
-### Avvio
+**Start-up.** `OIS_Init` (`8005c090`) powers it, waits 70 ms, 5 ms, then 100 ms of reset. If there is no answer it restarts once, then gives up. State in `sSysSet+0xbc`: 1 fine, 2 error.
 
-`OIS_Init` (`8005c090`) dà corrente, attende 70 ms, poi 5 ms, poi 100 ms di reset. Se il chip non risponde riavvia una volta e poi rinuncia. Lo stato finisce in `sSysSet+0xbc`: 1 a posto, 2 errore. In certi casi di errore lo stabilizzatore viene spento.
+**When it works.** `IsOISEnbledShutterSpeed` (`8005c2e4`) allows it in photos from about 0.8 s to about 1/54 s at wide or 1/215 s at tele (deduced units). Not with self-timer, battery below level 2, or entry `0x83` not 0 (deduced: bursts). So **exposures over one second need a tripod** (deduced).
 
-### Quando lavora
+**Firmware.** `OIS_Download` (`8005c7d8`) reads `i:\C_IELOIS.HEX` and sends 32,768 bytes to the chip. **A wrong file can ruin the stabilizer.** Paths that reach it, none to be tried:
 
-`IsOISEnbledShutterSpeed` (`8005c2e4`) lo attiva in foto solo per una fascia di tempi. Con la conversione dedotta (sedicesimi APEX) la fascia va da circa 0,8 s a:
+1. `Init_HmCreate` and `HCE_OnCreate`, only if `TEST_TP1` is high **and** the file is on the card;
+2. the factory menu (`PM_OIS_Download`);
+3. `FWUP.TXT` with `upgrade ois`.
 
-- circa 1/54 s in grandangolo;
-- circa 1/215 s in tele.
+Factory calibration uses `COLUMBUS_IEL_OIS_CENTERING.CSV`, `_EEP.CSV`, `_READ_HALLCENTER.CSV` and `_SYS_CHECK.CSV`; center values go to the EEPROM.
 
-Non lavora con autoscatto, con batteria sotto il livello 2 o con impostazione `0x83` diversa da 0 (dedotto: raffica e simili).
+## 4. Faces, smile and closed eyes
 
-**In pratica (dedotto):** nelle pose oltre un secondo è spento, quindi serve il treppiede.
+### SDIC library: preview, smile, eyes
 
-### Firmware separato
-
-`OIS_Download` (`8005c7d8`) legge `i:\C_IELOIS.HEX` e manda 32.768 byte al chip. Le strade che ci arrivano sono:
-
-1. `Init_HmCreate` e `HCE_OnCreate`: solo se `TEST_TP1` è alto **e** il file è sulla scheda.
-2. Il menu di fabbrica (`PM_OIS_Download`).
-3. L'aggiornamento con `FWUP.TXT` e riga `upgrade ois`.
-
-**Pericoloso:** un file sbagliato può rendere inutilizzabile lo stabilizzatore. Nessuna di queste strade va provata.
-
-### Taratura
-
-Procedure di fabbrica con file `COLUMBUS_IEL_OIS_CENTERING.CSV`, `_EEP.CSV`, `_READ_HALLCENTER.CSV` e `_SYS_CHECK.CSV`. I valori di centro finiscono nella EEPROM.
-
----
-
-## 4. Volti, sorriso e occhi chiusi
-
-Ci sono **due librerie diverse**.
-
-### SDIC: anteprima, sorriso, occhi
-
-| Voce | Valore |
+| Item | Value |
 |---|---|
-| Volti gestiti | 9 posti azzerati in `sdic_fd_where_FD`; **massimo 9, dedotto** |
-| Immagine di lavoro | larga 360 punti |
-| Rotazioni cercate | 0°, ±30°, ±60°, ±90°, a turno, se non trova volti |
-| Inseguimento | 15 quadri, poi nuova ricerca |
-| Volto minimo per sorriso e occhi | più di 24 punti |
-| Volto principale | punteggio che combina dimensione e vicinanza al centro (`SelectMainFace`) |
+| Faces handled | 9 slots in `sdic_fd_where_FD`; **9 at most, deduced** |
+| Working image | 360 points wide |
+| Angles searched | 0°, ±30°, ±60°, ±90°, in turn, if no face is found |
+| Tracking | 15 frames, then a new search |
+| Smallest face for smile and eyes | over 24 points |
+| Main face | score from size and closeness to the center (`SelectMainFace`) |
 
-**Sorriso** (`SDIC_SmileDetection`, `803849bc`): una rete neurale dà sì o no a ogni quadro. Il codice conta i sì negli ultimi 5 quadri e ne ricava un punteggio. Lo scatto parte sopra 50, quindi con **almeno 3 quadri su 5** (dedotto).
+**Smile** (`SDIC_SmileDetection`, `803849bc`): a neural network says yes or no at each frame. The camera shoots with **at least 3 of the last 5** (deduced from a score above 50).
 
-**Occhi chiusi** (`SDIC_BlinkDetection`, `80383864`): una rete neurale guarda un ritaglio di 13×9 punti. Il secondo occhio viene specchiato e passa dalla stessa rete. Il volto prende 100 **solo se la rete risponde sì per entrambi gli occhi**. Quindi un occhio solo chiuso non dovrebbe far scattare l'avviso (dedotto, se "sì" vuol dire "chiuso").
+**Closed eyes** (`SDIC_BlinkDetection`, `80383864`): a network looks at a 13×9 crop; the second eye is mirrored. It reports only if it says yes for **both** eyes, so one closed eye should give no warning (deduced).
 
-Modi di `FD_SetMode` (`80719644`): 0 e 6 spento, 1 volti, 2 autoscatto con volti, 3 sorriso, 4 occhi, 5 e 7 riconoscimento delle persone.
+`FD_SetMode` (`80719644`): 0 and 6 off, 1 faces, 2 self-timer with faces, 3 smile, 4 eyes, 5 and 7 person recognition.
 
-### Ola (Olaworks): riconoscere le persone
+### Ola library (Olaworks): recognizing people
 
-| Voce | Valore |
+| Item | Value |
 |---|---|
-| Volti analizzati | fino a 10 |
-| Persone riconosciute insieme in anteprima | 5 |
-| Archivio | 500 schede |
-| Volto minimo | 22 punti |
-| Memoria riservata | 6 MB, più 13 MB per gli effetti |
-| Versione del modulo effetti | 8.10.1 |
+| Faces analyzed | up to 10 |
+| People recognized at once in preview | 5 |
+| Archive | 500 records |
+| Smallest face | 22 points |
+| Reserved memory | 6 MB, plus 13 MB for effects |
+| Effects module version | 8.10.1 |
 
-Distanza sotto 9200: stessa persona. Tra 9200 e 10701 serve un secondo giudizio. L'archivio sta in `I:\DCIM\frdb.db`, con `indexdb.db` e `previewdb.db`. Contiene dati biometrici dei volti: conviene ricordarlo prima di prestare la scheda.
+Distance below 9200: same person. Between 9200 and 10701 a second check is needed. The archive is described in [interfaccia.md](interfaccia.md#face-recognition).
 
----
+## 5. Sensors, vibration, displays and LEDs
 
-## 5. Sensori, vibrazione, schermi e LED
+**Accelerometer.** 3 wires: 4.7 select, 1.23 clock, 1.22 data; interrupts on 11.4 and 11.5. Registers match the **ADXL345/346** family (deduced). Used for photo orientation, taps and gestures. Calibration in entries `0x32c`–`0x331`.
 
-### Accelerometro
-
-Collegato con 3 fili: 4.7 selezione, 1.23 clock, 1.22 dati. Interruzioni su 11.4 e 11.5. I registri corrispondono alla famiglia **ADXL345/346** (dedotto: il nome non c'è).
-
-| Funzione | Impostazione (scala dedotta) |
+| Function | Setting (deduced scale) |
 |---|---|
-| Colpetto | 8 g, durata 50 ms |
-| Doppio colpetto | attesa 40 ms, finestra 300 ms |
-| Attività | 3 g |
+| Tap | 8 g, 50 ms |
+| Double tap | 40 ms wait, 300 ms window |
+| Activity | 3 g |
 
-Serve per l'orientamento delle foto e per i comandi a colpetto e a gesto. La taratura sta nelle impostazioni `0x32c`–`0x331`.
+**Vibration.** Immersion TouchSense library. Pin 6.10 amplifier, 4.1 signal at 22,080 Hz. Low, medium, high: 3000, 6000, 10000.
 
-### Vibrazione
+**Front display.** Two paths:
 
-Libreria Immersion TouchSense. Piedino 6.10 per l'amplificatore, 4.1 per il segnale a 22.080 Hz. Intensità bassa, media e alta: 3000, 6000, 10000. Gli effetti hanno nomi come pressione, rilascio, finestra e cambio immagine.
+- **Display**: serial on 6.7 (select), 1.0 (clock), 1.7 (data); power 1.24, light 1.25.
+- **FPGA**, deduced Actel/Microsemi ProASIC3 or IGLOO: serial on 6.6, 1.12, 1.9; reset 0.9, power 1.26.
 
-### Schermo frontale
+Behind the FPGA is a memory that must answer `C2 20 16` (deduced: 32 Mbit Macronix), with 85 backgrounds, animations and icons. `FpgaBmpWrite` (`80748b80`) **erases it all**, then rewrites it from the card; it starts with `ANI_UPGRADE.TXT` or from the factory menu. `dp_main` (`80751e88`) reprograms the FPGA itself. Try neither.
 
-Due percorsi:
+**Touch.** I2C on 1.27 (data) and 1.28 (clock), 7-bit address **`0x48`**, touch signal 1.1 (low), reset or power 10.0. 10-bit coordinates become 960×240 with calibration `0xc1`–`0xd0`. The chip is reset every 100 readings. Model unknown.
 
-- **Schermo**: seriale su 6.7 (selezione), 1.0 (clock), 1.7 (dati); alimentazione 1.24, luce 1.25.
-- **FPGA**, dedotta Actel/Microsemi ProASIC3 o IGLOO: seriale su 6.6, 1.12, 1.9; reset 0.9, alimentazione 1.26.
+**LEDs.** AF lamp and self-timer 4.6, function LED 10.4, test output 14.0.
 
-Dietro la FPGA c'è una memoria che deve rispondere `C2 20 16` (dedotto: Macronix da 32 Mbit). Contiene 85 immagini di sfondo, animazioni e icone. `FpgaBmpWrite` (`80748b80`) la **cancella tutta** e poi la riscrive dai file della scheda. Parte con `ANI_UPGRADE.TXT` o dal menu di fabbrica.
+No separate microcontroller for keys and power was found: the main processor reads keys, battery and clock directly. Other programmable parts are the stabilizer, the FPGA and probably the touch controller (`upgrade tsp`).
 
-`dp_main` (`80751e88`) riprogramma la FPGA stessa. Da non provare.
+## 6. Hardware map
 
-### Tocco
+### Components
 
-I2C su 1.27 (dati) e 1.28 (clock), indirizzo **`0x48` a 7 bit**, segnale di tocco 1.1 (basso), reset o alimentazione 10.0. Le coordinate a 10 bit diventano 960×240 con la taratura `0xc1`–`0xd0`. Il chip viene rimesso in ordine ogni 100 letture. Modello: non so.
-
-### LED e altri segnali
-
-| Elemento | Piedino |
-|---|---|
-| Lampada AF e autoscatto | 4.6 |
-| LED di funzione | 10.4 |
-| Uscita di prova | 14.0 |
-
-### Microcontrollore
-
-Non ho trovato un microcontrollore separato. Tasti, batteria e orologio sono letti direttamente dal processore principale. Fuori da esso ci sono altri componenti programmabili: il chip dello stabilizzatore e la FPGA; anche il controllore del tocco ha una voce di aggiornamento (`upgrade tsp`).
-
----
-
-## 6. Mappa hardware
-
-### Componenti
-
-| Componente | Collegamento | Modello |
+| Component | Connection | Model |
 |---|---|---|
-| Processore | — | Zoran COACH 10 |
-| Stabilizzatore | I2C 9.0/9.1, `0x24` | non so |
-| EEPROM dello stabilizzatore | stesso bus, `0x50` | non so |
-| Tocco | I2C 1.27/1.28, `0x48` | non so |
-| Driver dei motori ("MDIC") | seriale a 16 bit 6.3/6.4/6.5 | non so |
-| Accelerometro | seriale 4.7/1.23/1.22 | famiglia ADXL345/346, dedotto |
-| FPGA frontale | seriale 6.6/1.12/1.9 e JTAG | Actel ProASIC3/IGLOO, dedotto |
-| Memoria frontale | dietro la FPGA | ID `C2 20 16`, dedotto Macronix 32 Mbit |
-| Schermo principale | seriale 14.1/1.31/10.3 | AUO se 3.16 = 0, Samsung SMD se 1 |
-| CCD e generatore di tempi | seriale hardware (GSIU, canale 0) | non so |
+| Processor | — | Zoran COACH 10 |
+| Stabilizer | I2C 9.0/9.1, `0x24` | unknown |
+| Stabilizer EEPROM | same bus, `0x50` | unknown |
+| Touch | I2C 1.27/1.28, `0x48` | unknown |
+| Motor driver ("MDIC") | 16-bit serial 6.3/6.4/6.5 | unknown |
+| Accelerometer | serial 4.7/1.23/1.22 | ADXL345/346 family, deduced |
+| Front FPGA | serial 6.6/1.12/1.9 and JTAG | Actel ProASIC3/IGLOO, deduced |
+| Front memory | behind the FPGA | ID `C2 20 16`, deduced 32 Mbit Macronix |
+| Main display | serial 14.1/1.31/10.3 | AUO if 3.16 = 0, Samsung SMD if 1 |
+| CCD and timing generator | hardware serial (GSIU, channel 0) | unknown |
 
-Il bus I2C hardware del processore esiste, ma nelle chiamate che ho trovato è usato solo dai comandi di debug.
+The hardware I2C bus is used only by debug commands, as far as found.
 
-### Piedini
+### Pins
 
-| Piedino | Uso |
+| Pin | Use |
 |---|---|
-| 0.0 | Zoom: sensore di riposo |
-| 0.1 | Zoom: conteggio impulsi |
-| 0.2 | **`TEST_TP1`**, punto di prova letto all'avvio; poi uscita di prova del fuoco |
-| 0.7 | Fuoco: sensore di posizione |
-| 0.9 | Reset FPGA |
-| 1.0, 1.7, 6.7 | Schermo frontale: clock, dati, selezione |
-| 1.1, 1.27, 1.28, 10.0 | Tocco |
-| 1.2–1.5, 1.30 | Bus della scheda SD |
-| 1.6 | Alimentazione della scheda |
-| 1.9, 1.12, 6.6 | FPGA: dati, clock, selezione |
-| 1.10 | Scheda inserita (basso) |
-| 1.22, 1.23, 4.7 | Accelerometro |
-| 1.24, 1.25, 1.26 | Alimentazione e luce dello schermo frontale; alimentazione FPGA |
-| 1.29, 1.12, 6.2, 6.6, 1.9 | JTAG della FPGA: TRST, TCK, TMS, TDI, TDO |
-| 1.11, 2.6–2.9, 0.8 | CCD: alimentazioni e controllo |
-| 2.2, 2.22, 2.23 | Generatore di tempi: modo |
-| 3.9, 3.15, 3.16, 6.12, 8.0 | Schermo principale |
-| 14.1, 1.31, 10.3 | Schermo principale: linee seriali |
-| 4.0 | Clock del driver dei motori, circa 5 MHz |
-| 4.1, 6.10 | Vibrazione |
-| 4.2, 4.3 | Tasti accensione e riproduzione (basso = premuto) |
-| 4.4, 4.5 | Zoom: tele, grandangolo |
-| 4.6 | Lampada AF |
-| 5.0, 5.1 | Flash: controllo, carica completata |
-| 6.1, 6.3, 6.4, 6.5 | Driver dei motori: abilitazione, selezione, clock, dati |
-| 6.11 | Spegnimento |
-| 6.13, 6.14, 6.15 | Stabilizzatore: corrente, modo, reset |
-| 7.0, 7.1 | Seriale di debug (non so quale trasmette) |
-| 7.2, 7.3 | Mezzo scatto e scatto pieno |
-| 9.0, 9.1 | Stabilizzatore: dati, clock |
-| 10.1, 10.2, 10.4 | Altoparlante, alimentazione, LED |
-| 11.0, 11.2 | Interruzioni del motore del fuoco |
-| 11.4, 11.5 | Interruzioni dell'accelerometro |
-| 14.0 | Uscita di prova |
-| 14.2 | Cavo TV (basso = collegato) |
+| 0.0 | Zoom: rest sensor |
+| 0.1 | Zoom: pulse count |
+| 0.2 | **`TEST_TP1`**, read at power on; then focus test output |
+| 0.7 | Focus: position sensor |
+| 0.9 | FPGA reset |
+| 1.0, 1.7, 6.7 | Front display: clock, data, select |
+| 1.1, 1.27, 1.28, 10.0 | Touch |
+| 1.2–1.5, 1.30 | SD card bus |
+| 1.6 | Card power |
+| 1.9, 1.12, 6.6 | FPGA: data, clock, select |
+| 1.10 | Card inserted (low) |
+| 1.22, 1.23, 4.7 | Accelerometer |
+| 1.24, 1.25, 1.26 | Front display power and light; FPGA power |
+| 1.29, 1.12, 6.2, 6.6, 1.9 | FPGA JTAG: TRST, TCK, TMS, TDI, TDO |
+| 1.11, 2.6–2.9, 0.8 | CCD: power and control |
+| 2.2, 2.22, 2.23 | Timing generator: mode |
+| 3.9, 3.15, 3.16, 6.12, 8.0 | Main display |
+| 14.1, 1.31, 10.3 | Main display: serial lines |
+| 4.0 | Motor driver clock, about 5 MHz |
+| 4.1, 6.10 | Vibration |
+| 4.2, 4.3 | Power and Play keys (low = pressed) |
+| 4.4, 4.5 | Zoom: tele, wide |
+| 4.6 | AF lamp |
+| 5.0, 5.1 | Flash: control, charge done |
+| 6.1, 6.3, 6.4, 6.5 | Motor driver: enable, select, clock, data |
+| 6.11 | Power off |
+| 6.13, 6.14, 6.15 | Stabilizer: power, mode, reset |
+| 7.0, 7.1 | Debug serial (which one transmits is unknown) |
+| 7.2, 7.3 | Half and full shutter |
+| 9.0, 9.1 | Stabilizer: data, clock |
+| 10.1, 10.2, 10.4 | Speaker, power, LED |
+| 11.0, 11.2 | Focus motor interrupts |
+| 11.4, 11.5 | Accelerometer interrupts |
+| 14.0 | Test output |
+| 14.2 | TV cable (low = connected) |
 
-Ingressi analogici: `0x4a` batteria, `0x4b` tensione usata per riconoscere un collegamento speciale (`0x52` ± 6), `0x4d` temperatura del sensore. I due tasti zoom condividono l'ingresso 2.
+Analog inputs: `0x4a` battery, `0x4b` voltage used to detect a special connection (`0x52` ± 6), `0x4d` sensor temperature. The two zoom keys share input 2.
 
-Motori interni al processore: 0 carica del flash, 2 otturatore meccanico, 3 luce dello schermo.
+Processor PWM channels: 0 flash charge, 2 mechanical shutter, 3 display light.
 
-### Punto di prova `TEST_TP1`
+### Test point `TEST_TP1`
 
-`InitPreBootProc1` legge il piedino 0.2 e salva il valore in `S_info+0x24`. Una stampa del firmware lo chiama `S_info.TEST_TP1_status`. Se è alto:
+`InitPreBootProc1` reads pin 0.2 and saves it in `S_info+0x24`. If high:
 
-- l'obiettivo non si apre all'accensione;
-- il file `C_IELOIS.HEX`, se presente, viene scritto nello stabilizzatore;
-- cambiano i percorsi di USB, scheda, riproduzione, tasti e spegnimento.
+- the lens does not open at power on;
+- `C_IELOIS.HEX`, if on the card, is written to the stabilizer;
+- USB, card, playback, key and power-off paths change.
 
-Dedotto: serve in fabbrica, con un contatto sulla scheda elettronica. Nell'uso normale dovrebbe essere basso. **Non va toccato.**
+Deduced: a factory contact on the board, normally low. **Leave it alone.**
 
-### Porta seriale di debug
+### Debug serial port
 
-| Voce | Valore |
+| Item | Value |
 |---|---|
-| Piedini | 7.0 e 7.1 |
-| Velocità | 115200 baud, 8 bit, nessuna parità, 1 stop |
-| Configurazione | fissa: `HceGetMonitorType` (`80000cfc`) restituisce `0x29` |
-| Stampe generali | spente (`DebugEnableAllPrints(0)`) |
-| Protocollo comandi su seriale | spento (bit 2 a 0) |
-| Console `MON>` | thread avviato, ma vedi sotto |
+| Pins | 7.0 and 7.1 |
+| Speed | 115200 baud, 8 bits, no parity, 1 stop |
+| Configuration | fixed: `HceGetMonitorType` (`80000cfc`) returns `0x29` |
+| General prints | off (`DebugEnableAllPrints(0)`) |
+| Command protocol on serial | off (bit 2 is 0) |
+| `MON>` console | thread started, but see below |
 
-`HceMain` (`800869e8`) come prima istruzione mette `monitor_thread_flag` a 1. `MonitorMain` (`802fa9c8`) controlla quel segnale a ogni giro ed esce. Dedotto: se il thread è già in attesa di una riga, potrebbe eseguire **ancora un solo comando** prima di uscire. Alcuni messaggi diretti passano anche a stampe spente.
+`HceMain` (`800869e8`) first sets `monitor_thread_flag` to 1; `MonitorMain` (`802fa9c8`) checks it at each turn and exits. If already waiting for a line, it might run **one last command** (deduced). Where the contacts are on the board, and their voltage, is unknown.
 
-Non so dove siano i contatti sulla scheda elettronica, né la loro tensione.
+## Open questions
 
----
-
-## Correzioni alla wiki
-
-1. **`controllo-remoto-usb.md`**, "Gli stessi comandi sono serviti anche dalla porta seriale interna": il codice c'è, ma in questa versione è spento. La configurazione fissa `0x29` ha il bit 2 a zero e `UartAgent` non serve comandi.
-2. **`architettura.md`**, riga `UartAgent`: aggiungere che dipende da quel bit.
-3. **`comandi-monitor.md`**: aggiungere che `MonitorMain` si chiude quando parte `HceMain`. La console seriale non è quindi disponibile durante l'uso normale.
-4. **`file-su-scheda.md`**, `default_BG.b18`: segnare **Attenzione**. `FpgaBmpWrite` cancella tutta la memoria dello schermo frontale.
-5. **`file-su-scheda.md`**, `C_IELOIS.HEX`: è già segnato. Aggiungere `HCE_OnCreate` e la condizione `TEST_TP1` alto.
-6. **`ottica/README.md`**: le funzioni `NAND_…` e `SubNand…` (da `8005cac0`) riguardano la memoria interna, non l'ottica. Vanno in un altro gruppo.
-7. **`configurazione.md`**: si possono nominare 9 (formato video), `0x13` (lampada AF), `0x2f9` (gioco dello zoom), `0x32c`–`0x331` (accelerometro) e `0xc1`–`0xd0` (tocco).
-
-## Domande aperte
-
-- Perché `T_FNO` scende fra i livelli 4 e 5?
-- Qual è l'unità degli impulsi in `T_ZOOM_PULS`?
-- Quali sono i modelli di stabilizzatore, controllore del tocco e driver dei motori? Serve una foto della scheda elettronica o il manuale di servizio.
-- Quale dei piedini 7.0 e 7.1 trasmette? Dove sono i contatti?
-- La finestra di un comando sulla console seriale esiste davvero? Dipende dall'ordine di avvio dei thread.
-- La rete degli occhi risponde "sì" per occhio chiuso? È dedotto dal nome.
-- Quali scene corrispondono esattamente ai numeri interni del fuoco?
-
-## Prove innocue da proporre
-
-Bastano i comandi normali della macchina. Non serve alcun file sulla scheda.
-
-1. **Diaframma**: in Programma, fare una foto a ogni passo di zoom con poca luce e leggere focale e diaframma nei dati EXIF. Conferma o smentisce la colonna dedotta.
-2. **Grandangolo in video**: dallo stesso punto, confrontare l'inquadratura di una foto al grandangolo con un video HD e uno 640×480. Ci si aspettano circa 31 e 47 mm.
-3. **Soggetto più vicino**: due oggetti con contrasto simile, a 1 e 3 m, fuoco multipunto. Dovrebbe vincere il più vicino.
-4. **Zoom digitale**: a zoom digitale massimo il ritaglio dovrebbe essere 4,9×.
-5. **Occhi chiusi**: una foto con un occhio chiuso e una con due. L'avviso è atteso solo nella seconda.
-6. **Fuoco al buio**: con contrasto quasi nullo, controllare se il fuoco finisce a circa 2 m.
+- Why does `T_FNO` drop between levels 4 and 5? What is the unit of `T_ZOOM_PULS`?
+- Models of stabilizer, touch controller and motor driver.
+- Which of 7.0 and 7.1 transmits, and where are the contacts?
+- Does the eye network say "yes" for a closed eye?
+- Which scenes match the internal focus numbers?

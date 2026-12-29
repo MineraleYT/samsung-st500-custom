@@ -1,36 +1,36 @@
-# Esposizione automatica
+# Auto exposure
 
-[Inizio](../README.md)
+[Home](../README.md)
 
-Misura della luce, linea di programma, diaframma, otturatore, ISO, gamma e correzione della caduta di luce (LSC). `AeSetPhotoStylerGamma` sceglie la curva di tono del Photo Styler. `AeDebugInit` legge i file di debug dalla scheda.
+Light metering, program line, aperture, shutter, ISO, gamma and lens shading correction (LSC). `AeSetPhotoStylerGamma` picks the Photo Styler tone curve. `AeDebugInit` reads the debug files from the card.
 
-**771 funzioni**, 136 KB di codice.
+**771 functions**, 136 KB of code.
 
-## Funzioni studiate a mano
+## Functions studied by hand
 
-| Funzione | Cosa fa | Pagina |
+| Function | What it does | Page |
 |---|---|---|
-| `AeDebugInit` | Attiva il debug dell'esposizione secondo i file `i:\ae….txt` | [funzioni-03](funzioni-03.md) |
-| `AeSetPhotoStylerGamma` | Sceglie la curva di tono del Photo Styler | [funzioni-02](funzioni-02.md) |
-| `AeGetAE_SMEAR_CHANGE` | Restituisce sempre 1: per questo il Photo Styler usa le curve 8, 9 e 10 | [funzioni-01](funzioni-01.md) |
+| `AeDebugInit` | Turns on exposure debugging based on the `i:\ae….txt` files | [funzioni-03](funzioni-03.md) |
+| `AeSetPhotoStylerGamma` | Picks the Photo Styler tone curve | [funzioni-02](funzioni-02.md) |
+| `AeGetAE_SMEAR_CHANGE` | Always returns 1: this is why the Photo Styler uses curves 8, 9 and 10 | [funzioni-01](funzioni-01.md) |
 
-## Funzioni più richiamate
+## Most called functions
 
 `ConfigGet` (279), `AeGetOutInfo` (86), `AeGetParamInfo` (75), `AeGetAeSysInfo` (47), `AeSetOutInfo` (43), `AeHWScreenTextOut` (30), `AeSetParamInfo` (26), `AeGetCurrPlAv` (23), `AeS1Rel` (22), `AeReadPLParam` (21), `AeHWGetConfig` (15), `AE_ConvLin2Log` (15)
 
-## Funzioni più grandi
+## Largest functions
 
-`AeLimGorithm` (6.440 byte), `STW_AE_GetDeltaEV_Multi` (3.828 byte), `AeDebugProgramLine_SP` (3.516 byte), `STW_AE_Scene_SceneDetect` (3.448 byte), `AeSetExifInfo` (2.840 byte), `StroboLevelTest` (2.224 byte), `TM_CheckDefectPixel` (1.984 byte), `AeAdjustCaptureForDP` (1.860 byte), `AeAdjustMShutter` (1.848 byte), `AeAdjustLSCRatio` (1.788 byte), `AeAdjustFileWritingforLensShading_GB` (1.784 byte), `AeCalcCaptureCommon` (1.736 byte)
+`AeLimGorithm` (6,440 bytes), `STW_AE_GetDeltaEV_Multi` (3,828 bytes), `AeDebugProgramLine_SP` (3,516 bytes), `STW_AE_Scene_SceneDetect` (3,448 bytes), `AeSetExifInfo` (2,840 bytes), `StroboLevelTest` (2,224 bytes), `TM_CheckDefectPixel` (1,984 bytes), `AeAdjustCaptureForDP` (1,860 bytes), `AeAdjustMShutter` (1,848 bytes), `AeAdjustLSCRatio` (1,788 bytes), `AeAdjustFileWritingforLensShading_GB` (1,784 bytes), `AeCalcCaptureCommon` (1,736 bytes)
 
-## Contenuto
+## Contents
 
-| Gruppo | Origine | Funzioni | Indirizzi | Pagina |
+| Group | Origin | Functions | Addresses | Page |
 |---|---|--:|---|---|
-| Diaframma, otturatore e stato AE | dedotto | 105 | `80005034`–`800069a8` | [funzioni-01](funzioni-01.md) |
-| Esposizione automatica (AE) | dedotto | 400 | `801bb854`–`801cacb8` | [funzioni-02](funzioni-02.md) |
-| Esposizione automatica (AE) (continua) | dedotto | 123 | `801cb0cc`–`801d19cc` | [funzioni-03](funzioni-03.md) |
-| Hce/3A/AE/AeDriver/AeDriverDefect.c | file certo | 1 | `801bbf80`–`801bbf80` | [funzioni-03](funzioni-03.md) |
-| Hce/3A/AE/AeInterface/AeInterfaceGetSystemValue.c | file certo | 1 | `801c5f74`–`801c5f74` | [funzioni-03](funzioni-03.md) |
-| Hce/3A/AE/AeInterface/AeDebug.c | file certo | 11 | `801cc888`–`801ce4c0` | [funzioni-03](funzioni-03.md) |
-| Anti-sfarfallio (gate rate) | dedotto | 34 | `801e842c`–`801e8c00` | [funzioni-03](funzioni-03.md) |
-| Esposizione per scena (STW\_AE) | dedotto | 96 | `801e8da8`–`801f2a54` | [funzioni-03](funzioni-03.md) |
+| Aperture, shutter and AE state | deduced | 105 | `80005034`–`800069a8` | [funzioni-01](funzioni-01.md) |
+| Auto exposure (AE) | deduced | 400 | `801bb854`–`801cacb8` | [funzioni-02](funzioni-02.md) |
+| Auto exposure (AE) (continued) | deduced | 123 | `801cb0cc`–`801d19cc` | [funzioni-03](funzioni-03.md) |
+| Hce/3A/AE/AeDriver/AeDriverDefect.c | certain | 1 | `801bbf80`–`801bbf80` | [funzioni-03](funzioni-03.md) |
+| Hce/3A/AE/AeInterface/AeInterfaceGetSystemValue.c | certain | 1 | `801c5f74`–`801c5f74` | [funzioni-03](funzioni-03.md) |
+| Hce/3A/AE/AeInterface/AeDebug.c | certain | 11 | `801cc888`–`801ce4c0` | [funzioni-03](funzioni-03.md) |
+| Anti-flicker (gate rate) | deduced | 34 | `801e842c`–`801e8c00` | [funzioni-03](funzioni-03.md) |
+| Per-scene exposure (STW\_AE) | deduced | 96 | `801e8da8`–`801f2a54` | [funzioni-03](funzioni-03.md) |

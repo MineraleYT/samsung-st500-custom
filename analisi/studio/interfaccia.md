@@ -1,233 +1,216 @@
-# Interfaccia, modi, menu, riproduzione, video, audio e album
+# Interface, modes, menus, playback, video, audio and album
 
-Firmware ST500 globale 1008241. Studio iniziale, dalla sola lettura del codice. ISO 6400 e modi nascosti sono stati provati dopo: vedi [prove-usb.md](prove-usb.md). I numeri di modi, voci di configurazione e messaggi sono esadecimali.
+Global ST500 firmware 1008241. Read from the code; the menu lists come from running the menu, setting and video functions in a small emulator. ISO 6400 and the hidden modes were later tested in RAM: see [prove-usb.md](prove-usb.md).
 
-**Come leggere.** Senza indicazioni, il fatto si vede nel codice. *(dedotto)* segna una mia interpretazione. *(non so)* segna un punto aperto.
+Mode, entry and message numbers are hexadecimal. Facts without a mark are seen in the code; *(deduced)* and *(unknown)* are marked. Messages and parameters: [messaggi-parametri.md](messaggi-parametri.md).
 
-Messaggi e parametri hanno un file a parte: [messaggi-parametri.md](messaggi-parametri.md).
+## Summary
 
-Metodo: oltre a leggere il codice, ho eseguito in un piccolo emulatore le funzioni che costruiscono i menu, quelle che salvano i valori e quelle del video. Le liste dei menu qui sotto vengono da lì.
+- The original menu hides **ISO 6400**: the exposure code accepts it, the menu stops at 3200.
+- Two complete shooting modes are not reachable from any menu: **Self-portrait** (`13`) and **Guide** (`17`).
+- 60 fps video only at 320 × 240. Videos are limited to 20 minutes and 4 GB.
+- `PW_RES.BIN` is decoded: 1388 images, 895 texts in 26 languages, one TrueType font. Extractor: [pw_res.py](pw_res.py).
 
-## In breve
+## 1. Main flow
 
-- Il menu nasconde **ISO 6400**: il codice dell'esposizione accetta il valore, il menu si ferma a 3200.
-- Esistono due modi di scatto completi ma non raggiungibili dal menu: **Autoritratto** (`13`) e **Guida** (`17`).
-- Il menu dei filmati offre 60 fps solo a 320 × 240. I filmati hanno un limite di 20 minuti e 4 GB.
-- `PW_RES.BIN` è decodificato: 1388 immagini, 895 testi in 26 lingue, un carattere TrueType. L'estrattore è [pw_res.py](pw_res.py).
-- L'album usa un piccolo database sulla scheda. I volti ne usano un altro.
+### Start-up
 
-## 1. Flusso principale
+1. `HceProc` @800879a8 creates the thread `HceMain`.
+2. `HceMain` @800869e8 waits for the first boot parts, loads the resources and sets the first mode.
+3. `S_CheckMode` @80002f4c chooses that mode.
+4. `HCE_ChangeHCEMode4Bootup` @80738d40 enters it and checks card, full memory and USB cable. With the cable it goes through `26` before `23`.
 
-### Avvio
-
-1. `HceProc` @800879a8 crea il filo di esecuzione `HceMain`.
-2. `HceMain` @800869e8 aspetta le prime parti dell'avvio, carica le risorse e chiama il cambio modo iniziale.
-3. `S_CheckMode` @80002f4c sceglie il primo modo.
-4. `HCE_ChangeHCEMode4Bootup` @80738d40 entra nel modo e controlla scheda, memoria piena e cavo USB.
-
-`S_CheckMode` decide così:
-
-| Condizione | Modo iniziale |
+| Condition | First mode |
 |---|---|
-| Cavo USB collegato | `23` |
-| Configurazione `5b` = `51` e `5c` = `ae` | `25`, prova di produzione |
-| Accesa con il tasto riproduzione | `1f` |
-| Altrimenti | l'ultimo modo salvato nella voce `3c`, se è tra `2` e `18` o tra `1b` e `1d` |
-| Valore salvato non valido | `2`, Auto |
-| Configurazione `d1` = 1 | `2`, con la dimostrazione dello schermo frontale |
+| USB cable connected | `23` |
+| Entries `5b` = `51` and `5c` = `ae` | `25`, production test |
+| Switched on with Play | `1f` |
+| Otherwise | the last mode, entry `3c`, if between `2` and `18` or `1b` and `1d` |
+| Invalid saved value | `2`, Auto |
+| Entry `d1` = 1 | `2`, with the front display demo |
 
-### Ciclo continuo
+### Main loop
 
-`HceMain` ripete sempre gli stessi passi:
+`HceMain` repeats these steps:
 
-1. Se è stato chiesto un nuovo modo, chiama `HCE_ChangeHCEMode` @807380f4.
-2. Passa i tasti al gestore del modo, con `HCE_PrimOnButtonNotification` @80735934.
-3. Legge i messaggi, con `DequeueingHMQ` @8072efec, e chiama il gestore giusto.
+1. If a new mode was requested, calls `HCE_ChangeHCEMode` @807380f4.
+2. Passes the keys to the mode's handler, with `HCE_PrimOnButtonNotification` @80735934.
+3. Reads messages with `DequeueingHMQ` @8072efec and calls the right handler.
 
-Lo stato sta in `gModeStatus`: `+4` modo precedente, `+6` modo attuale, `+8` prossimo modo, `+b` cambio richiesto, `+d` spegnimento.
+State is in `gModeStatus`: `+4` previous mode, `+6` current, `+8` next, `+b` change requested, `+d` power off.
 
-### Cambio di modo
+`HCE_ChangeHCEMode` stops the flash charge, calls the old mode's exit function, loads the new row from `asHCEModes` and calls its entry function. Each row has **five** addresses: start, entry, exit, main key table, secondary key table. `HCE_Call` @8072d9fc skips empty ones.
 
-`HCE_ChangeHCEMode` ferma la carica del flash, chiama la funzione di uscita del vecchio modo, carica la riga nuova da `asHCEModes` e chiama la funzione di ingresso. `HCE_Call` @8072d9fc salta gli indirizzi vuoti.
+### Keys, touch and motion
 
-Ogni riga di `asHCEModes` ha **cinque** indirizzi: avvio, ingresso, uscita, tabella principale dei tasti e tabella secondaria dei tasti.
-
-### Tasti, tocco e movimento
-
-| Ingresso | Percorso |
+| Input | Path |
 |---|---|
-| Tasti | messaggi `4300`, `5400`, `5700` → `HandleButtonMessage` @8072432c → bit in `sCurrButtons` → gestore del modo |
-| Tocco | `TSP_PostMessage` @80743320 → messaggio `f600` → `UI_Input_TouchScreen` |
-| Accelerometro | `Accel_PostMessage` @8074688c → messaggio `ff00` → `Accel_MessageHandler` @807469a4 |
+| Keys | messages `4300`, `5400`, `5700` → `HandleButtonMessage` @8072432c → bits in `sCurrButtons` → mode handler |
+| Touch | `TSP_PostMessage` @80743320 → message `f600` → `UI_Input_TouchScreen` |
+| Accelerometer | `Accel_PostMessage` @8074688c → message `ff00` → `Accel_MessageHandler` @807469a4 |
 
-### Gesti sullo schermo
+### Gestures
 
-In riproduzione `TSP_GestureJudge` @80745de8 riconosce 11 segni disegnati con il dito. Il riconoscimento non lavora nei modi di scatto né con la TV collegata.
+In playback `TSP_GestureJudge` @80745de8 recognizes 11 signs drawn with a finger. Not in shooting modes, nor with a TV connected.
 
-| Segno | Foto singola | Foto ingrandita |
+| Sign | Single photo | Zoomed photo |
 |---|---|---|
-| → e ← | cambia foto | sposta la vista |
-| ↑ e ↓ | nessun effetto | sposta la vista |
-| Quattro diagonali | solo il suono | sposta la vista in diagonale |
-| X | chiede di cancellare | nessun effetto |
-| Cerchio, in due versioni | ruota la foto, un senso per versione *(dedotto)* | nessun effetto |
+| → and ← | change photo | move the view |
+| ↑ and ↓ | nothing | move the view |
+| Four diagonals | sound only | move the view diagonally |
+| X | asks to delete | nothing |
+| Circle, two versions | rotates the photo, one direction each *(deduced)* | nothing |
 
-Nelle miniature funzionano solo → e ←, che cambiano pagina. I gestori sono `UI_PB_Draft_Gesture` @807ac61c, `UI_PB_Zoom_Gesture` @807afd40 e `UI_PB_Thumbnail_Gesture` @807b00c0.
+With thumbnails only → and ← work and change page. Handlers: `UI_PB_Draft_Gesture` @807ac61c, `UI_PB_Zoom_Gesture` @807afd40, `UI_PB_Thumbnail_Gesture` @807b00c0.
 
-### Scorciatoie con l'inclinazione ("Air UI")
+### Tilt shortcuts ("Air UI")
 
-Si tiene premuto un pulsante sullo schermo e si inclina la macchina. `Air_UI_Set_Push_Operation` @807a4694 attiva la funzione, `Air_UI_Input_Event` @807a4bb8 esegue la scelta. Le azioni sono fisse nel codice:
+Hold an on-screen button and tilt the camera. `Air_UI_Set_Push_Operation` @807a4694 enables it, `Air_UI_Input_Event` @807a4bb8 runs the choice. Actions are fixed in the code; which real direction gives each value is unknown.
 
-| Valore dell'accelerometro | In scatto | In riproduzione |
+| Accelerometer value | Shooting | Playback |
 |---|---|---|
-| 8 | Filmato (`18`) | Preferita sì/no |
-| 1 | Smart Auto (`5`) | Presentazione |
-| 4 | Program (`3`) | Protezione sì/no |
+| 8 | Video (`18`) | Favorite on/off |
+| 1 | Smart Auto (`5`) | Slideshow |
+| 4 | Program (`3`) | Protection on/off |
 
-Non so quale direzione reale corrisponda a ogni valore.
+In playback, with "Gesture View" on, values 2–5 scroll the photos.
 
-In riproduzione, se "Gesture View" è attivo, i valori 2-5 fanno scorrere le foto.
+### Front display
 
-### Schermo frontale
+- When shooting, a tap on the camera (accelerometer event `100`) calls `Front_LCD_Self_Shot_Action` @807a5f48.
+- In "Children" it can show an animation: `Front_LCD_Children_Mode_Action` @807a5bb8.
+- The menu is inside "Display Set": Off, On, Function Info, Shutter Info.
+- Entry `d1` = 1 starts the demo; half shutter stops it.
 
-- In scatto, un colpetto alla macchina (evento `100` dell'accelerometro) chiama `Front_LCD_Self_Shot_Action` @807a5f48.
-- In "Children" lo schermo frontale può mostrare un'animazione: `Front_LCD_Children_Mode_Action` @807a5bb8.
-- Il menu lo gestisce dentro "Display Set". Le scritte previste sono Off, On, Function Info e Shutter Info.
-- La voce `d1` = 1 accende la dimostrazione. Mezzo scatto la ferma. L'uscita definitiva riporta la voce a 0.
+## 2. Modes
 
-## 2. Modi
-
-| Modo | Nome | Si raggiunge da |
+| Mode | Name | Reached from |
 |---|---|---|
-| `1` | Spegnimento | tasto di accensione |
-| `2` | Auto | menu dei modi |
-| `3` | Program | menu dei modi |
-| `4` | DUAL IS | menu dei modi |
-| `5` | Smart Auto | menu dei modi |
-| `6`-`12` | Beauty, Frame Guide, Night, Portrait, Children, Landscape, Close Up, Text, Sunset, Dawn, Backlight, Fireworks, Beach & Snow | menu delle scene |
-| `13` | Autoritratto | **nessun menu** |
-| `14`-`16` | vuoti | — |
-| `17` | Guida | **nessun menu** |
-| `18` | Filmato | menu dei modi |
-| `19` | Registratore vocale | voce "Voice" → Record *(dedotto)* |
-| `1a`-`1e` | vuoti | — |
-| `1f` | Riproduzione | tasto riproduzione |
-| `20` | Miniature e scelta di più foto | dalla riproduzione |
-| `21` | Foto ingrandita | leva dello zoom in riproduzione |
-| `22` | Riproduzione di un filmato | dalla riproduzione |
-| `23` | Collegamento USB | cavo |
-| `24` | Impostazioni | menu |
-| `25` | Preparazione alla prova di produzione | voci `5b` e `5c` |
-| `26` | Prove di fabbrica | da codice di fabbrica |
-| `27` | vuoto, ma il codice lo controlla ancora | — |
+| `1` | Power off | power key |
+| `2` | Auto | mode menu |
+| `3` | Program | mode menu |
+| `4` | DUAL IS | mode menu |
+| `5` | Smart Auto | mode menu |
+| `6`–`12` | Beauty, Frame Guide, Night, Portrait, Children, Landscape, Close Up, Text, Sunset, Dawn, Backlight, Fireworks, Beach & Snow | scene menu |
+| `13` | Self-portrait | **no menu** |
+| `14`–`16` | empty | — |
+| `17` | Guide | **no menu** |
+| `18` | Video | mode menu |
+| `19` | Voice recorder | "Voice" → Record *(deduced)* |
+| `1a`–`1e` | empty | — |
+| `1f` | Playback | Play key |
+| `20` | Thumbnails and multiple selection | playback |
+| `21` | Zoomed photo | zoom lever in playback |
+| `22` | Video playback | playback |
+| `23` | USB connection | cable |
+| `24` | Settings | menu |
+| `25` | Production test setup | entries `5b` and `5c` |
+| `26` | Factory tests | factory code |
+| `27` | empty, but still checked by the code | — |
 
-### Modi da `20` a `26`
+### Modes `20` to `26`
 
-- **`20`**, `HCE_ViewImageConstructor` @80333dd8. Mostra griglie da 9 o 16 foto e le scelte multiple per cancellare, proteggere e stampare.
-- **`21`**, `HCE_PZoomConstructor` @8033e7bc. Ingrandisce la foto. `ImageDzoom_Trimming` @8033ed80 salva il ritaglio.
-- **`22`**, `HCE_PAviConstructor` @80341ba4. Riproduce il filmato. `AVI_Trimming` @803414c8 taglia un pezzo.
-- **`23`**, `HCE_PCConstructor` @8032d95c. Spegne il sensore, chiude l'obiettivo e guarda la voce `18`: 0 automatico, 1 computer, 2 stampante. In automatico aspetta 10 secondi e poi mostra la scelta. Se `9d` = 1 presenta anche il disco con il programma per PC, `C:\cd.iso`.
-- **`24`**, `HCE_SetupConstructor` @8073d68c. Apre le impostazioni. Prima controlla se sulla scheda c'è `i:\qa.txt`, che accende una prova delle lingue.
-- **`25`**, `HCE_SetupTestConstructor` @8073d8ac. Azzera la lingua e la TV, poi passa a `24`. Le voci `5b`/`5c` lo richiamano a ogni accensione.
-- **`26`**, `HCE_TestConstructor` @80367140. Muove l'obiettivo, prova lo stabilizzatore e cerca gli script di fabbrica sulla scheda. **Da non aprire.**
+- **`20`**, `HCE_ViewImageConstructor` @80333dd8. Grids of 9 or 16 photos and multiple choice for deleting, protecting and printing.
+- **`21`**, `HCE_PZoomConstructor` @8033e7bc. `ImageDzoom_Trimming` @8033ed80 saves the crop.
+- **`22`**, `HCE_PAviConstructor` @80341ba4. `AVI_Trimming` @803414c8 cuts a piece.
+- **`23`**, `HCE_PCConstructor` @8032d95c. Turns the sensor off, closes the lens and checks entry `18`: 0 automatic, 1 computer, 2 printer. Automatic waits 10 seconds, then asks. If `9d` = 1 it also shows the PC software disk, `C:\cd.iso`.
+- **`24`**, `HCE_SetupConstructor` @8073d68c. First checks for `i:\qa.txt`, which starts a language test.
+- **`25`**, `HCE_SetupTestConstructor` @8073d8ac. Clears language and TV, then goes to `24`. Entries `5b`/`5c` call it at every power on.
+- **`26`**, `HCE_TestConstructor` @80367140. Moves the lens, tests the stabilizer and looks for factory scripts. **Do not open it.**
 
-### Modi nascosti
+### Hidden modes
 
-- **Autoritratto** (`13`): `HCE_SelfshotConstructor` @8073d11c è completo e uguale agli altri modi di scatto.
-- **Guida** (`17`): `HCE_GuideConstructor` @8073c450 è completo e usa la stessa scena di base di Program.
-- Esistono anche `HCE_ManualConstructor` @8073c534, `HCE_FoodConstructor` @8073c86c e `HCE_RestaurantConstructor` @8073caa8. Nessuno li chiama e non sono nella tabella. `HCE_FunConstructor` @8073c400 è vuoto.
-- "Manual" qui non dà tempi e diaframmi manuali. La funzione è una copia del modo di base; i testi e le icone relativi vengono da altri modelli.
-- La voce `3c` accetta `13` e `17` all'accensione. In teoria basta quella per aprirli *(dedotto, non provato)*.
-- La voce `3c` accetta anche `14`-`16` e `1b`-`1d`, che sono righe vuote. **Non usarli:** la macchina potrebbe accendersi senza interfaccia.
+- **Self-portrait** (`13`, `HCE_SelfshotConstructor` @8073d11c) and **Guide** (`17`, `HCE_GuideConstructor` @8073c450) are complete. Guide uses the same base scene as Program. Both opened and took photos in the RAM test.
+- `HCE_ManualConstructor` @8073c534, `HCE_FoodConstructor` @8073c86c and `HCE_RestaurantConstructor` @8073caa8 exist, but nothing calls them. `HCE_FunConstructor` @8073c400 is empty.
+- "Manual" here is a copy of the base mode, without manual times and apertures.
+- Entry `3c` accepts `13` and `17` at power on, but also `14`–`16` and `1b`–`1d`, which are empty rows. **Do not use those:** the camera might start without an interface.
 
-## 3. Mappa dei menu
+## 3. Menu map
 
-`ui_make_menu_data_level1` @80762eb0 decide le voci, `ui_make_menu_data_level2` @80765d58 i valori. `ui_make_menu_data_setup1` @8076902c e `ui_make_menu_data_setup2` @8076a180 fanno lo stesso per le impostazioni. Le tabelle `PreviewSetHandlerFunction` @80634c6c e `MenuSetupHandlerFunction` @806355ac collegano ogni voce alla funzione che la applica.
+`ui_make_menu_data_level1` @80762eb0 chooses the items, `ui_make_menu_data_level2` @80765d58 the values. `ui_make_menu_data_setup1` @8076902c and `ui_make_menu_data_setup2` @8076a180 do the same for the settings. Tables `PreviewSetHandlerFunction` @80634c6c and `MenuSetupHandlerFunction` @806355ac link items to the functions that apply them.
 
-**Attenzione ai numeri:** nel menu i valori partono da 1, nella configurazione da 0.
+**Mind the numbers:** menu values start from 1, configuration values from 0.
 
-### Voci per modo
+### Items per mode
 
-Tutti i modi hanno Focus, Timer e Display Set, salvo dove scritto.
+Every mode has Focus, Timer and Display Set, unless noted.
 
-| Modo | Altre voci |
+| Mode | Other items |
 |---|---|
-| Smart Auto | Flash, Photo Size. Niente Focus |
+| Smart Auto | Flash, Photo Size. No Focus |
 | Auto | Flash, Focus Area, Face Detection, Photo Size, Quality, Photo Style, OIS, Voice |
-| Program | come Auto, più EV, White Balance, ISO, ACB, Metering, Drive, Image Adjust |
+| Program | as Auto, plus EV, White Balance, ISO, ACB, Metering, Drive, Image Adjust |
 | DUAL IS | Flash, EV, White Balance, Focus Area, Face Detection, Photo Size, Quality, Metering, Photo Style, Voice |
-| Filmato | EV, White Balance, Movie Size, Frame Rate, Metering, Photo Style, OIS, Voice |
+| Video | EV, White Balance, Movie Size, Frame Rate, Metering, Photo Style, OIS, Voice |
 | Beauty | Flash, Face Tone, Face Retouch, Focus Area, Face Detection, Photo Size, Quality, OIS, Voice |
 | Frame Guide | Flash, Photo Size, Voice |
 | Night | Flash, Focus Area, Photo Size, Quality, Long Time Shutter, OIS, Voice |
 | Portrait | Flash, Focus Area, Face Detection, Photo Size, Quality, Photo Style, OIS, Voice |
-| Children | come Portrait, più Drive (Single, Continuous) |
+| Children | as Portrait, plus Drive (Single, Continuous) |
 | Landscape, Close Up | Flash, Focus Area, Photo Size, Quality, Photo Style, OIS, Voice |
 | Text, Sunset, Dawn, Backlight | Flash, Focus Area, Photo Size, Quality, OIS, Voice |
 | Fireworks | Flash, Focus Area, Photo Size, Quality, Voice |
 | Beach & Snow | Flash, Focus Area, Face Detection, Photo Size, Quality, OIS, Voice |
 
-### Voci di scatto
+### Shooting items
 
-"Voce" è il numero nella configurazione.
+"Entry" is the configuration number.
 
-| Menu | Valori, nell'ordine del menu | Voce | Funzione che applica |
+| Menu | Values, in menu order | Entry | Function |
 |---|---|---|---|
-| Scena | le 13 scene | `8` | `SetSceneMode` @80732fc8 |
+| Scene | the 13 scenes | `8` | `SetSceneMode` @80732fc8 |
 | Flash | Off, Auto, Red-eye, Fill in, Slow Sync, Red-eye Fix | `34` | `SetFlashMode` @807329ac |
 | Focus | Normal, Auto Macro, Macro, Super Macro | `7b` | `SetFocusZone` @807327c8 |
-| Timer | Off, 10 s, 2 s, Double, Motion | in memoria | `SetSelfTimer` @80732a8c |
-| Display Set | informazioni e schermo frontale | `6e`; la parte frontale solo in memoria | `SetOSDMode` @807333bc, `SetFrontDisplayInfo` @80732e08 |
-| Face Tone | 3 livelli | in memoria | `Set_FD_Tone_Level` @8073397c |
-| Face Retouch | 3 livelli | in memoria | `Set_FD_Retouch_Level` @8073396c |
-| EV | da −2 a +2 *(dedotto)* | `29` | `SetExposure` @80732904 |
+| Timer | Off, 10 s, 2 s, Double, Motion | RAM only | `SetSelfTimer` @80732a8c |
+| Display Set | information and front display | `6e`; front part RAM only | `SetOSDMode` @807333bc, `SetFrontDisplayInfo` @80732e08 |
+| Face Tone | 3 levels | RAM only | `Set_FD_Tone_Level` @8073397c |
+| Face Retouch | 3 levels | RAM only | `Set_FD_Retouch_Level` @8073396c |
+| EV | −2 to +2 *(deduced)* | `29` | `SetExposure` @80732904 |
 | White Balance | Auto, Daylight, Cloudy, Fluorescent H, Fluorescent L, Tungsten, Custom | `28` | `SetWhiteBalance` @807328ec |
 | ISO | Auto, 80, 100, 200, 400, 800, 1600, 3200 | `27` | `SetISO` @807328b8 |
 | Focus Area | Center, Multi, One Touch, Smart Touch | `1f` | `SetAutoFocus` @80732f00 |
-| Face Detection | Off, Normal, Smile Shot, Blink Detection, Smart Face Recognition, Face List, My Star | `90`, copia in `9f` | `Set_FDMode` @8073379c |
+| Face Detection | Off, Normal, Smile Shot, Blink Detection, Smart Face Recognition, Face List, My Star | `90`, copy in `9f` | `Set_FDMode` @8073379c |
 | Photo Size | 4000×3000, 3984×2656, 3840×2160, 3264×2448, 2560×1920, 2048×1536, 1920×1080, 1024×768 | `2a` | `SetSize` @80732400 |
 | Quality | Super Fine, Fine, Normal | `2b` | `SetQuality` @807326bc |
 | ACB | Off, On | `8c` | `SetACB` @807339c4 |
 | Metering | Multi, Spot, Center-weighted | `2c` | `SetMeter` @8073277c |
 | Drive | Single, Continuous, Motion Capture, AEB | `83`; in Children `94` | `SetShootMode` @807334c0 |
 | Photo Style | Normal, Soft, Vivid, Forest, Retro, Cool, Calm, Classic, Negative, Custom RGB | `8a`; R, G, B in `24`, `25`, `26` | `SetPhotoStylePicker` @807339f0, `SetRGB_Red` @807331e8, `SetRGB_Green` @80733220, `SetRGB_Blue` @80733258 |
-| Image Adjust | nitidezza, contrasto, saturazione | `2e`, `6a`, `6b` | `SetSharpness` @80732884, `Set_Contrast` @807331ac, `SetSaturation_Level` @8073452c |
+| Image Adjust | sharpness, contrast, saturation | `2e`, `6a`, `6b` | `SetSharpness` @80732884, `Set_Contrast` @807331ac, `SetSaturation_Level` @8073452c |
 | OIS | Off, On | `8f` | `SetOISStatus` @80732b9c |
-| Voice (foto) | Off, Memo, Record | in memoria | `SetVoiceMemo` @80732ad8 |
+| Voice (photo) | Off, Memo, Record | RAM only | `SetVoiceMemo` @80732ad8 |
 | Movie Size | 1280×720 HQ, 1280×720, 640×480, 320×240 | `9` | `SetVideoSize` @80732fd8 |
 | Frame Rate | 60, 30, 15 | `a` | `SetFrameRate` @807330dc |
-| Voice (filmato) | Off, On | `c` | `SetVoiceMute` @80733b38 |
-| Long Time Shutter | diaframma e tempo, fino a 16 s | `59` e `58` | `SetIrisIndex` @80733290, `SetShSpeedIndex` @80733b8c |
+| Voice (video) | Off, On | `c` | `SetVoiceMute` @80733b38 |
+| Long Time Shutter | aperture and time, up to 16 s | `59` and `58` | `SetIrisIndex` @80733290, `SetShSpeedIndex` @80733b8c |
 
-Alcuni valori compaiono solo a certe condizioni:
+Some values appear only under certain conditions:
 
-- **Face Detection.** Smart Face Recognition e My Star chiedono la scheda inserita. My Star vuole anche spazio per almeno 5 foto. Face List vuole almeno un volto registrato. Con "One Touch" restano solo Off e Normal.
-- **Smart Touch.** Serve inquadratura senza zoom digitale, stile Normal, scatto singolo e nessun riconoscimento avanzato dei volti.
-- **Drive.** Motion Capture vuole spazio per 30 foto, AEB per 3.
-- **Photo Style.** Soft e Vivid vogliono la saturazione al centro. Negative vuole il contrasto al centro.
-- **Stile diverso da Custom.** Applicarlo riporta R, G e B a 8.
-- **Drive allo spegnimento.** Il codice riporta la voce `83` a 0, quindi la raffica non resta salvata.
+- **Face Detection.** Smart Face Recognition and My Star need a card; My Star also needs room for at least 5 photos; Face List at least one registered face. With "One Touch" only Off and Normal remain.
+- **Smart Touch.** Needs no digital zoom, Normal style, single shot and no advanced face recognition.
+- **Drive.** Motion Capture needs room for 30 photos, AEB for 3. Power off sets entry `83` back to 0, so bursts are not remembered.
+- **Photo Style.** Soft and Vivid need centered saturation, Negative centered contrast. Applying a style other than Custom sets R, G and B back to 8.
 
-### Impostazioni
+### Settings
 
-| Gruppo | Menu | Valori | Voce | Funzione che applica |
+| Group | Menu | Values | Entry | Function |
 |---|---|---|---|---|
-| Suono | Volume | Off, Low, Medium, High | `14` | `SetSound` @80732d30 |
+| Sound | Volume | Off, Low, Medium, High | `14` | `SetSound` @80732d30 |
 | | Haptic Strength | Low, Medium, High | `93` | `SetHapticStrength` @80732d18 |
 | | Haptic & Sound | Off, Haptic, Sound, All | `1d` | `SetBeepSound` @80732ee0 |
 | | Shutter Sound | Off, 1, 2, 3 | `1b` | `SetShutterSound` @80732e90 |
 | | Start Sound | Off, 1, 2, 3 | `1a` | `SetStartUpSound` @80732e34 |
 | | AF Sound | Off, On | `1e` | `SetAFSound` @80732d94 |
-| Schermo | Language | 25 lingue | `f` | `SetLanguage` @80732c58 |
+| Display | Language | 25 languages | `f` | `SetLanguage` @80732c58 |
 | | Function Description | Off, On | `92` | `SetFnDescription` @8073398c |
 | | Start Image | Off, Logo, User Image | `19` | `SetStartUpImage` @80732e24 |
 | | Grid Line | 2×2, 3×3, +, X | `98` | `SetgGrideLine` @80732e14 |
 | | Display Brightness | Auto, Dark, Normal, Bright | `15` | `SetLCDBrightness` @80732d54 |
-| | Quick View | Off, 0,5 s, 1 s, 3 s | `17` | `SetQuickView` @80732da4 |
+| | Quick View | Off, 0.5 s, 1 s, 3 s | `17` | `SetQuickView` @80732da4 |
 | | Power Save | Off, On | `1c` | `SetLCDSave` @807333d4 |
-| Macchina | Format, Reset | No, Yes | — | `SetFormat` @80734280, `SetResetAll` @80733e2c |
-| | Date & Time | data e formato | `2`, `10` | `SetSysDateYear` @8073005c, `SetDateType` @80732c68 |
-| | Time Zone | fuso e ora legale | `b7`, `b8` | `SetWorldTime` @80733ae0, `SetSummerTime` @80732d84 |
+| Camera | Format, Reset | No, Yes | — | `SetFormat` @80734280, `SetResetAll` @80733e2c |
+| | Date & Time | date and format | `2`, `10` | `SetSysDateYear` @8073005c, `SetDateType` @80732c68 |
+| | Time Zone | zone and daylight saving | `b7`, `b8` | `SetWorldTime` @80733ae0, `SetSummerTime` @80732d84 |
 | | File No. | Reset, Series | `d` | `SetFileName` @80732c08 |
 | | Auto Rotate | Off, On | `99` | `SetAutoRotate` @807332f8 |
 | | Imprint | Off, Date, Date & Time | `11` | `SetImprint` @80732c78 |
@@ -236,196 +219,159 @@ Alcuni valori compaiono solo a certe condizioni:
 | | Video Out | NTSC, PAL | `16` | `SetVideoOut` @80733cc4 |
 | | USB | Auto, Computer, Printer | `18` | `SetUSB` @807332e8 |
 | | PC Software | Off, On | `9d` | `SetBuiltinPC` @80733308 |
-| | Calibration | tocco | — | — |
-| Riproduzione | Smart Album | Single, 9, 16 | — | — |
+| | Calibration | touch | — | — |
+| Playback | Smart Album | Single, 9, 16 | — | — |
 | | Delete, Protect | Select, All | — | — |
-| | Recycle Bin | acceso, spento, svuota | `b9` | `SetRecycleBin` @8033c404 |
+| | Recycle Bin | on, off, empty | `b9` | `SetRecycleBin` @8033c404 |
 | | Voice memo, DPOF, Copy to Card | — | — | — |
 | | Gesture View | Off, On | `a1` | `SetGestureView` @807344e4 |
 
-Al primo avvio compaiono solo Language, Date & Time, Time Zone e Calibration.
+The first start shows only Language, Date & Time, Time Zone and Calibration.
 
-### Voci presenti nel codice ma non mostrate
+### Items in the code but not in the menus
 
-| Voce | Che cosa si vede | Uso possibile |
+| Item | What is seen | Notes |
 |---|---|---|
-| **ISO 6400** | `AeGetSystemISO` @801c5730 accetta 8 nella voce `27`. `ui_make_menu_data_level2` si ferma a 3200 | Il candidato più interessante: ha anche un testo pronto, "Imposta la sensibilità a ISO 6400 (più rumore)". La voce conta in Program *(dedotto: negli altri modi il codice azzera l'ISO)* |
-| Self-Portrait | `SetSelfShotSound` @80732ef0 scrive la voce `23`. Il testo c'è, il menu no | Suono guida per l'autoritratto |
-| Filmato "For Sharing" | il testo c'è, ma `ConfigMPEGCapture` @8073a554 riporta a 0 ogni dimensione sopra 3 | nessuno |
-| 60 fps oltre 320×240 | la stima dello spazio vale zero | sconsigliato |
-| Cinese semplificato | compare solo con la voce `30f` attiva | lingua in più |
-| Anynet+, HDMI Size | voci `b8` e `b9` del menu, senza valori | nessuno sulla ST500 |
-| GPS, Wireless | solo testi e icone | nessuno: manca l'elettronica *(dedotto)* |
-| ISO 4800, scene Food e Café | solo testi | nessuno |
+| **ISO 6400** | `AeGetSystemISO` @801c5730 accepts 8 in entry `27`; `ui_make_menu_data_level2` stops at 3200. A help text exists | Works only in Program. Added to the menu by the custom firmware |
+| Self-Portrait | `SetSelfShotSound` @80732ef0 writes entry `23`; the text exists, the menu does not | Guide sound for self-portraits |
+| Video "For Sharing" | text only; `ConfigMPEGCapture` @8073a554 resets sizes above 3 | no use |
+| 60 fps above 320×240 | the space estimate is zero | not advised |
+| Simplified Chinese | shown only with entry `30f` on | extra language |
+| Anynet+, HDMI Size | menu items `b8` and `b9`, without values | no use |
+| GPS, Wireless, ISO 4800, Food and Café scenes | texts or icons only | no use |
 
-Il numero del menu e quello della configurazione sono serie diverse: `b8` e `b9` qui sopra **non** sono le voci di configurazione `b8` (ora legale) e `b9` (cestino).
+Menu numbers and configuration numbers are different series: menu `b8` and `b9` are **not** entries `b8` (daylight saving) and `b9` (recycle bin).
 
 ## 4. `PW_RES.BIN`
 
-`_osd_init_essential` @80757040 apre `A:\PW_Res.bin`. `ResMgr_LoadResources` @80845d9c ne legge le tabelle. Tutti i numeri sono little-endian.
+`_osd_init_essential` @80757040 opens `A:\PW_Res.bin`; `ResMgr_LoadResources` @80845d9c reads its tables. Little-endian.
 
-| Posizione | Blocco | Contenuto |
+| Offset | Block | Content |
 |---|---|---|
-| `0` | intestazione | dimensione, versione `11`, posizioni dei blocchi |
-| `20` | immagini | area di 960×240, tavolozza di 256 colori, 1388 immagini |
-| `13c1dc` | testi | 26 lingue × 895 testi, UTF-16 |
-| `22664c` | carattere | TrueType "Arial Unicode MS-subset", 949.480 byte, 3025 segni |
-| `30e34c` | elementi grafici | 2806: 317 pagine, 1051 immagini, 1120 pulsanti, 318 testi |
-| `35a66c` | cornici | 63 |
-| `35ae54` | nomi | 5361 chiavi. Ci sono solo i codici, non i nomi in chiaro |
+| `0` | header | size, version `11`, block offsets |
+| `20` | images | 960×240 area, 256-color palette, 1388 images |
+| `13c1dc` | texts | 26 languages × 895 texts, UTF-16 |
+| `22664c` | font | TrueType "Arial Unicode MS-subset", 949,480 bytes, 3025 glyphs |
+| `30e34c` | widgets | 2806: 317 pages, 1051 images, 1120 buttons, 318 texts |
+| `35a66c` | frames | 63 |
+| `35ae54` | names | 5361 keys, codes only |
 
-**Immagini.** Ogni immagine ha larghezza, altezza, lunghezza e opzioni. Ogni punto è un numero nella tavolozza, in ordine blu, verde, rosso. Quasi tutte sono compresse riga per riga: un byte sotto `80` ripete il punto seguente, uno da `80` in su copia i punti che seguono. I punti sono più larghi che alti *(dedotto dalle icone)*, perciò l'estrattore raddoppia le righe.
+**Images** have width, height, length and options; each point is a palette number (blue, green, red order). Almost all are compressed row by row: a byte below `80` repeats the next point, one from `80` up copies the following points. Points are wider than tall *(deduced)*, so the extractor doubles the rows.
 
-Il foglio di anteprima non è incluso (icone Samsung): lo ricrea `pw_res.py`.
+**Languages:** English, Korean, French, German, Spanish, Italian, simplified and traditional Chinese, Japanese, Russian, Portuguese, Dutch, Danish, Swedish, Finnish, Thai, Indonesian, Arabic, Czech, Polish, Hungarian, Turkish, Estonian, Lithuanian, Latvian, Persian. Hindi and Tamil have only a name.
 
-**Lingue.** Inglese, coreano, francese, tedesco, spagnolo, italiano, cinese semplificato e tradizionale, giapponese, russo, portoghese, olandese, danese, svedese, finlandese, thai, indonesiano, arabo, ceco, polacco, ungherese, turco, estone, lituano, lettone, persiano. Hindi e tamil hanno solo il nome.
-
-**Uso dell'estrattore**, dalla cartella `analisi/studio`:
+From `analisi/studio` (command names are Italian; the file itself is not included):
 
 ```
 python3 pw_res.py info
-python3 pw_res.py testi 5        # 5 = italiano, la numerazione parte da 0
-python3 pw_res.py cerca ISO
+python3 pw_res.py testi 0        # texts; 0 = English, 5 = Italian
+python3 pw_res.py cerca ISO      # search
 python3 pw_res.py widget 100
-python3 pw_res.py foglio foglio.png
-python3 pw_res.py immagine 1037 icona.png
-python3 pw_res.py font carattere.ttf
+python3 pw_res.py foglio sheet.png
+python3 pw_res.py immagine 1037 icon.png
+python3 pw_res.py font font.ttf
 ```
 
-Testi, icone e colori sono dati semplici, quindi in teoria modificabili. Serve però un firmware modificato: è un tema per il thread sull'aggiornamento.
+## 5. Playback
 
-## 5. Riproduzione
-
-### Tipi di file
-
-| Tipo interno | Contenuto |
+| Internal type | Content |
 |---|---|
-| 1, 2 | registrazioni di sola voce, in due varianti *(dedotto)* |
-| 3 | foto |
+| 1, 2 | voice-only recordings, two variants *(deduced)* |
+| 3 | photo |
 | 4 | TIFF |
-| 5, 6 | filmati |
+| 5, 6 | video |
 | 7 | WAV |
 
-La conversione è in `Change_DCFType` @807564c0. `ApsDcfGetExtension` @801a6d1c conosce JPG, TIF, WAV, AVI, MOV, MP4, ASF, WMV, WMA, AAC e MPG. Conoscere il nome **non** vuol dire saper aprire il file: l'elenco è della piattaforma Zoran.
+Conversion: `Change_DCFType` @807564c0. `ApsDcfGetExtension` @801a6d1c knows JPG, TIF, WAV, AVI, MOV, MP4, ASF, WMV, WMA, AAC and MPG, but that does **not** mean the camera can open them.
 
-### Modifica delle foto
+### Photo editing
 
-| Menu | Scelte |
+| Menu | Choices |
 |---|---|
 | Resize | 2560×1920, 2048×1536, 1024×768, 2592×1728, 1776×1184, 2560×1440, 1920×1080, Start Image |
-| Rotate | destra, sinistra, 180° |
-| Photo Style | gli stessi stili dello scatto |
+| Rotate | right, left, 180° |
+| Photo Style | same as shooting |
 | Special Effect | Colour Filter, Elegant, Add Noise |
 | Face Effect | Face Retouch, Red-eye Fix, Snow, Mosaic, Highlight |
-| Image Adjust | contrasto, nitidezza, saturazione |
+| Image Adjust | contrast, sharpness, saturation |
 
-Le funzioni sono `ImageEdit_Resize` @80334a84, `ImageEdit_Rotate` @80334a54, `Edit_ImageEffect` @8034fd18, `Edit_ColorSave` @8034fd10 e `Edit_ImageAdjust` @8034fe38.
+Functions: `ImageEdit_Resize` @80334a84, `ImageEdit_Rotate` @80334a54, `Edit_ImageEffect` @8034fd18, `Edit_ColorSave` @8034fd10, `Edit_ImageAdjust` @8034fe38.
 
-### Presentazione
+### Slideshow
 
-- Effetti: Off, Calm, Shine, Relax, Lively, Sweet. Ogni nome è un elenco di passaggi in `effectList`; Shine ne ha 17, Lively 9, Sweet 14.
-- Intervallo: 1, 3, 5 o 10 secondi. Con Relax il timer è fisso a mezzo secondo.
-- Musica: Mist, Drops, Muse, Trip, Fall, da `B:\WAVE\Slideshow_*.wav`. Ogni effetto ha una musica di base.
+- Effects: Off, Calm, Shine, Relax, Lively, Sweet, each a list of transitions in `effectList`.
+- Interval: 1, 3, 5 or 10 seconds. Relax has a fixed half-second timer.
+- Music: Mist, Drops, Muse, Trip, Fall, from `B:\WAVE\Slideshow_*.wav`.
 
-### Cestino
+### Recycle bin
 
-`Recycle_DeleteFile` @8033d130 copia la foto in `C:\DCIM\100SSCAM`, nella memoria interna, prima di cancellarla. I limiti sono **meno di 50 file già presenti** e circa **10,1 milioni di byte** in totale. Copia solo foto non protette, e solo con la scheda in uso *(dedotto)*. I filmati si cancellano subito. Se il cestino è pieno, la macchina chiede che cosa fare.
+`Recycle_DeleteFile` @8033d130 copies the photo to `C:\DCIM\100SSCAM`, in internal memory, before deleting it. Limits: **fewer than 50 files already there** and about **10.1 million bytes** in total. Only unprotected photos, and only with a card in use *(deduced)*. Videos are deleted at once.
 
 ## 6. Video
 
-`ConfigMPEGCapture` imposta tutto. Le dimensioni sopra 3 e le frequenze sopra 2 tornano a 0.
+`ConfigMPEGCapture` sets everything. Sizes above 3 and rates above 2 go back to 0.
 
-| Voce `9` | Dimensione | 60 fps | 30 fps | 15 fps |
+| Entry `9` | Size | 60 fps | 30 fps | 15 fps |
 |---|---|---|---|---|
-| 0 | 1280×720 HQ | — | 1.250.000 | 715.000 |
-| 1 | 1280×720 | — | 1.100.000 | 518.400 |
-| 2 | 640×480 | — | 445.935 | 250.000 |
-| 3 | 320×240 | 213.000 | 122.000 | 71.000 |
+| 0 | 1280×720 HQ | — | 1,250,000 | 715,000 |
+| 1 | 1280×720 | — | 1,100,000 | 518,400 |
+| 2 | 640×480 | — | 445,935 | 250,000 |
+| 3 | 320×240 | 213,000 | 122,000 | 71,000 |
 
-I numeri sono **byte al secondo stimati** per calcolare il tempo restante. Non sono il bitrate reale. A 720p HQ e 30 fps valgono circa 10 Mbit/s.
+These are **estimated bytes per second** for the remaining time, not the real bitrate. 720p HQ at 30 fps is about 10 Mbit/s.
 
-- **Formato:** contenitore MP4 e video H.264 *(dedotto: il codice sceglie il formato 3 della lista "422, 264, AVI, MP4", contando da zero, e i microcodici H.264 sono nelle risorse)*.
-- **Audio:** mono, 44.100 Hz, 128.000 bit/s. AAC *(dedotto dai programmi del coprocessore)*.
-- **Durata massima:** `CaptureVideoClip` @80727a6c si ferma a 1200 secondi, cioè 20 minuti.
-- **Dimensione massima:** `ReCalc_4_Max4GB_Limited` @8072f76c calcola il tempo entro 4 GB. Il messaggio `a000` segnala il limite raggiunto.
-- **Pausa:** prevista, con `CapturePauseAVI` @80727f00.
-- **Taglio:** `AVI_Trimming` crea un nuovo file. Serve almeno un secondo tra inizio e fine.
-- Il valore passato alla capacità 9 è 35, 40, 31 e 34 per le quattro dimensioni. Sembra un livello di compressione *(non so)*.
+- **Format:** MP4 with H.264 (H.264 is also in the user manual).
+- **Audio:** mono, 44,100 Hz, 128,000 bit/s, AAC *(deduced)*.
+- **Longest video:** `CaptureVideoClip` @80727a6c stops at 1200 seconds, 20 minutes.
+- **Largest file:** `ReCalc_4_Max4GB_Limited` @8072f76c keeps it within 4 GB. Message `a000` reports the limit.
+- **Pause:** `CapturePauseAVI` @80727f00.
+- **Trim:** `AVI_Trimming` creates a new file, at least one second long.
+- Capability 9 is 35, 40, 31 and 34 for the four sizes, maybe a compression level *(unknown)*.
 
 ## 7. Audio
 
-| Funzione | Dettagli |
+| Function | Details |
 |---|---|
-| Memo vocale sulla foto | 10 secondi: `VoiceMemo_StartRec` @80347f94 |
-| Registratore (`19`) | WAV, stima di 22.050 byte al secondo, massimo 10 ore: `RemainWaveTimeCalc` @8072f9d0 |
-| Suoni di avvio | `B:\wave\start1.wav`, `start2.wav`, `start3.wav` |
-| Suoni di spegnimento | `st_end1.wav`, `st_end2.wav`, `st_end3.wav` |
-| Vibrazione | file `Haptic_*.wav`: la vibrazione è un suono mandato al motorino *(dedotto)* |
-| Avvisi | `Warning.wav` (obiettivo), `batwarn.wav` (batteria) |
+| Voice memo on a photo | 10 seconds: `VoiceMemo_StartRec` @80347f94 |
+| Recorder (`19`) | WAV, estimated 22,050 bytes per second, at most 10 hours: `RemainWaveTimeCalc` @8072f9d0 |
+| Start sounds | `B:\wave\start1.wav`, `start2.wav`, `start3.wav` |
+| End sounds | `st_end1.wav`, `st_end2.wav`, `st_end3.wav` |
+| Vibration | `Haptic_*.wav` files, sent to the motor as sound *(deduced)* |
+| Warnings | `Warning.wav` (lens), `batwarn.wav` (battery) |
 
-I suoni stanno nel disco `B:`, che non è tra i file estratti in `analisi/risorse`.
-
-## 8. Album e volti
+## 8. Album and faces
 
 ### Smart Album
 
-- `_ZN7DCMSync8createDBEv` @805d15e4 copia un database vuoto da `B:/ace.dat` e `B:/ACE.LOG` in `I:/DATABASE`.
-- Se il database è rovinato, `dcm_on` @805cf058 lo cancella e lo ricrea.
-- È un motore con comandi simili a SQL (`CREATE TABLE`, `SELECT`). Non è SQLite *(dedotto dai nomi `MCDBMgr`, `MCBufferMgr`, `MRID`)*.
-- I campi trovati sono `uPathNum`, `uFileNum`, `uFileType`, `uCreationDate`, `uColorId`, `uColorScore`, `uWeekly`, `uFavorite`, `uLocation`, `uLastExtDate` e `uValidPeriod`.
+- `_ZN7DCMSync8createDBEv` @805d15e4 copies an empty database from `B:/ace.dat` and `B:/ACE.LOG` to `I:/DATABASE`. If damaged, `dcm_on` @805cf058 deletes and recreates it.
+- The engine has SQL-like commands, but is not SQLite *(deduced)*.
+- Fields: `uPathNum`, `uFileNum`, `uFileType`, `uCreationDate`, `uColorId`, `uColorScore`, `uWeekly`, `uFavorite`, `uLocation`, `uLastExtDate`, `uValidPeriod`.
 
-`_ZN7DCMSync13selectClusterE8DCM_LIST` @805d18b8 ordina le foto per:
+`_ZN7DCMSync13selectClusterE8DCM_LIST` @805d18b8 sorts photos by:
 
-| Numero | Ordine | Campo |
+| No. | Order | Field |
 |---|---|---|
-| 0 | Tipo | `uFileType` |
-| 1 | Data | `uCreationDate` |
-| 2 | Colore | `uColorId`, poi `uColorScore` |
-| 3 | Settimana | `uWeekly` |
-| 4 | Preferite | `uFavorite` |
-| 5 | Luogo | `uLocation` |
+| 0 | Type | `uFileType` |
+| 1 | Date | `uCreationDate` |
+| 2 | Color | `uColorId`, then `uColorScore` |
+| 3 | Week | `uWeekly` |
+| 4 | Favorites | `uFavorite` |
+| 5 | Place | `uLocation`, "UnKnown" on the ST500, which has no GPS |
 
-Il luogo non serve sulla ST500: manca il GPS e il campo vale "UnKnown".
+The favorite mark is written **inside the photo**, in the MakerNote (`Favorite_Register` @8034f3f8), so it survives deleting `DATABASE`. Protected photos are refused.
 
-La preferita è scritta **dentro la foto**, nel blocco MakerNote. `Favorite_Register` @8034f3f8 la cambia e rifiuta le foto protette. L'album la rilegge da lì, quindi resta anche se si cancella `DATABASE`.
+### Face recognition
 
-### Riconoscimento dei volti
+- Databases: `I:\DCIM\frdb.db`, `indexdb.db`, `previewdb.db`. **They hold biometric data**: remember it before lending the card. Formatting deletes them.
+- `OSD_Get_Data_FR_List_Enable` @80761c3c reads the number of faces from the 4 bytes at offset 12 of `frdb.db`.
+- "My Star" registers a person from up to **5 photos**.
+- At most **5 faces** are recognized in one image: `Ola_DscRecogApp_SetMaxRecognizableFaces` @804648a4.
+- `FR_Modify_Priority` @80716498 handles a list of 6 special people.
 
-- Il database principale è `I:\DCIM\frdb.db`. Ci sono anche `indexdb.db` e `previewdb.db`.
-- `OSD_Get_Data_FR_List_Enable` @80761c3c legge il numero di volti nei 4 byte alla posizione 12 di `frdb.db`.
-- "My Star" registra una persona con un massimo di **5 foto**, come dice il testo del menu.
-- Il motore riconosce al massimo **5 volti** nella stessa immagine: `Ola_DscRecogApp_SetMaxRecognizableFaces` @804648a4.
-- `FR_Modify_Priority` @80716498 cambia la classifica solo quando le persone speciali sono poche: la lista gestita ha 6 posti.
-- La formattazione cancella anche la Face List.
+## Open questions
 
-## Correzioni alla wiki
-
-1. `modi.md`: ogni riga di `asHCEModes` ha cinque indirizzi, non tre. Mancano le due tabelle dei tasti.
-2. `modi.md`: con il cavo USB, `HCE_ChangeHCEMode4Bootup` passa da `26` prima di `23`.
-3. `modi.md`: l'ultimo modo salvato vale solo tra `2` e `18` o tra `1b` e `1d`. Il registratore (`19`) non è accettato.
-4. `configurazione.md`: mancano molte scritture, perché la funzione salta a `ConfigSet` invece di chiamarla. Le voci sono nelle tabelle di questo file. Per esempio: `e`, `10`, `13`, `15`, `18`, `19`, `1c`, `1e`, `23`, `8`, `34`, `28`, `29`.
-5. `file-su-scheda.md`: `i:\qa.txt` è letto entrando nelle impostazioni e accende una prova delle lingue.
-6. `risorse.md`: `PW_RES.BIN` ora è decodificato.
-
-## Domande aperte
-
-- Quanto rumore c'è a ISO 6400? Il calcolo dell'esposizione lo prevede (vedi [esposizione.md](esposizione.md)), ma la resa si vede solo con una foto.
-- La macchina si accende bene con `3c` = `13` o `17`? L'interfaccia di quei modi potrebbe avere icone mancanti.
-- Face Tone e Face Retouch si perdono davvero allo spegnimento? Le loro funzioni scrivono solo in memoria.
-- Che cosa significano 35, 40, 31 e 34 nel video?
-- Quali filmati creati al computer sa riprodurre?
-- Quale inclinazione reale corrisponde ai valori 1, 4 e 8?
-- Come si calcola il codice dei nomi in `PW_RES.BIN`?
-
-## Prove innocue da proporre
-
-Si fanno con i soli menu della macchina:
-
-1. Portare la saturazione fuori dal centro in Program: Soft e Vivid devono sparire dagli stili.
-2. Scegliere 320×240 nei filmati: deve comparire 60 fps.
-3. In riproduzione, disegnare una X e un cerchio sulla foto. La X apre la richiesta di cancellazione: rispondere **No**.
-4. Tenere premuta la scorciatoia e inclinare la macchina nelle tre direzioni. Serve a completare la tabella "Air UI".
-5. Registrare un filmato breve per ogni qualità e guardarne i dati al computer. Conferma formato, audio e bitrate reale.
-6. Copiare sul computer la cartella `DATABASE` e `DCIM\frdb.db`, senza modificare la scheda. Permette di studiare i due database.
-
-ISO 6400 e modi nascosti sono poi stati provati in RAM, senza scrivere nella configurazione.
+- Are Face Tone and Face Retouch really lost at power off? Their functions only write RAM.
+- What do 35, 40, 31 and 34 mean in video?
+- Which videos made on a computer can it play?
+- Which real tilts give values 1, 4 and 8?
+- How are the name codes in `PW_RES.BIN` calculated?

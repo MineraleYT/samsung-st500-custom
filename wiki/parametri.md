@@ -1,10 +1,10 @@
-# Parametri della piattaforma
+# Platform parameters
 
-[Inizio](README.md)
+[Home](README.md)
 
-Parametri numerati che il codice Samsung imposta o legge nella piattaforma Zoran. Il numero è quello usato dai comandi USB `0c` e `0d`. Tutti i numeri sono esadecimali; il significato va dedotto da chi li usa; molti sono spiegati nello [studio](../analisi/studio/messaggi-parametri.md). I numeri `0`, `32`, `7a`, `c8` e `cb` non fanno nulla in questa versione. In 8 punti il numero è calcolato durante l'esecuzione e non compare.
+Numbered parameters that Samsung code sets or reads in the Zoran platform. USB commands `0c` and `0d` use the same numbers. All numbers are hexadecimal. Many are explained in the [study](../analisi/studio/messaggi-parametri.md#parameters), and 51 were [read on the camera](../analisi/studio/letture-usb.md). Numbers `0`, `32`, `7a`, `c8` and `cb` do nothing in this version. `164` and `165` are not shooting settings: they unblock and block an internal message. In 8 places the number is computed at run time, so it is not listed.
 
-| Numero | Valori fissi usati | `I43_SetParam` | `I43_GetParam` |
+| Number | Fixed values used | `I43_SetParam` | `I43_GetParam` |
 |---|---|---|---|
 | `0` | `19` | `InitPreBootProc2` | — |
 | `32` |  | `AudioComm_CtrlMicMute` | — |

@@ -2,12 +2,14 @@
 """Letture USB limitate per Samsung ST500: f8, 03 e 0d.
 
 Esempi (dalla radice del progetto):
-  PYTHONPATH=local-research/.deps python3 local-research/leggi_parametri.py \
+  python3 analisi/studio/prove-usb/leggi_parametri.py \
       --param 0x89 --param 0x8a
-  PYTHONPATH=local-research/.deps python3 local-research/leggi_parametri.py \
+  python3 analisi/studio/prove-usb/leggi_parametri.py \
       --cmd 0d --param 0x89
-  python3 local-research/leggi_parametri.py --list-safe
-  python3 local-research/leggi_parametri.py --dry-run --param 0x49
+  python3 analisi/studio/prove-usb/leggi_parametri.py --list-safe
+  python3 analisi/studio/prove-usb/leggi_parametri.py --dry-run --param 0x49
+
+Servono pyusb e libusb.
 
 Il programma non contiene comandi di scrittura. Prima di ogni lettura verifica
 la risposta a f8; dopo un errore si ferma senza ritentare. I parametri fuori
@@ -23,14 +25,11 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / ".deps"))
-
 try:
     import usb.core
     import usb.backend.libusb1 as libusb1
 except ImportError as exc:  # pragma: no cover - dipende dall'ambiente
-    raise SystemExit("Manca pyusb: installare le dipendenze in local-research/.deps") from exc
+    raise SystemExit("Manca pyusb: installarlo con pip install pyusb") from exc
 
 VID, PID = 0x1FAB, 0x4343
 IN = 0xC0
@@ -39,7 +38,7 @@ TIMEOUT_MS = 3000
 PAUSA = 0.03
 
 # Parametri effettivamente letti nella sessione documentata in
-# registro-letture-03-0d.md. Non sono una lista di comandi sicuri universali.
+# analisi/studio/letture-usb.md. Non sono una lista di comandi sicuri universali.
 SAFE_PARAMS = {
     0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56,
     0x5C, 0x5D, 0x5E, 0x5F, 0x61, 0x62, 0x67, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x70,

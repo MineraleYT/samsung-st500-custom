@@ -3,7 +3,7 @@ import re,os
 def leggi(a,n): return b''.join(rd(a+i,min(64,n-i)) for i in range(0,n,64))
 C=0x801d6b04; T=0x801fea3c; N=0x190
 # curva "Foto '70" dallo studio
-s=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../colore.md')).read(); s=s[s.index('Foto: da `801d7704`'):s.index('Anteprima e video: da `801d8f04`')]
+s=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../colore.md')).read(); s=s[s.index('Photo: from `801d7704`'):s.index('Preview and video: from `801d8f04`')]
 w=[int(x,16) for l in re.findall(r'^[0-9a-f]{3}: (.*)$',s,re.M) for x in l.split()]; assert len(w)==256
 c0=leggi(C,1024); t0=leggi(T,N); assert t0[:4]==b'\0'*4
 os.makedirs('originali',exist_ok=True); open('originali/curva0.bin','wb').write(c0); open('originali/tabelle.bin','wb').write(t0)

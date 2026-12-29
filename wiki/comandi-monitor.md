@@ -1,14 +1,14 @@
-# Comandi del monitor di debug
+# Debug monitor commands
 
-[Inizio](README.md)
+[Home](README.md)
 
-Il firmware contiene una riga di comando per sviluppatori. Le descrizioni in inglese sono quelle originali scritte nel firmware.
+The firmware contains a command line for developers. The descriptions are the original ones written in the firmware.
 
-Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione `I43_MonitorCmd` e i comandi USB interni `OnMonitorCmd`. La via più semplice sembra il [controllo remoto USB](controllo-remoto-usb.md), comando `ef`; **non è stata provata**. La console seriale non è disponibile nell'uso normale: `MonitorMain` si chiude quando parte `HceMain`. Alcuni comandi scrivono direttamente in memoria o sui motori: non usarli alla cieca.
+Commands reach the code from three places: the `MonitorMain` thread, the function `I43_MonitorCmd` and the internal USB command `OnMonitorCmd`. The easiest way seems to be [USB remote control](controllo-remoto-usb.md), command `ef`; it has **not been tested**, and the printed text does not come back to the computer. The serial console is not available in normal use: `MonitorMain` exits when `HceMain` starts. Some commands write straight to memory or move the motors: do not use them blindly. Which commands only read and which to avoid: [monitor study](../analisi/studio/monitor.md).
 
 ## AlgorithmsList
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `cr` | `<compression ratio>` | Set compression ratio | [`MonitorSetCompressionRatio`](monitor/funzioni-01.md) |
 | `ei` | `<op> <p1> <p2> <p3> <p4>` | Edit Image | [`MonitorEditImage`](monitor/funzioni-01.md) |
@@ -28,7 +28,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## GStabilizer
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `gstab` | `<input_obj> <ext> <start_time> <end_time>` |  | [`MonitorGStabilizerCapture`](monitor/funzioni-01.md) |
 | `gskill` | `<>` | Exit GStabilizer | [`MonitorGStabilizerKill`](monitor/funzioni-01.md) |
@@ -50,13 +50,13 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Custom
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `custom` | `<var 1> <var 2>` | Print the input numbers | [`MonitorCustom`](monitor/funzioni-01.md) |
 
 ## PowerMeasure
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `pwridle01` | `<Raw W> <VB H> <Vopu scale factor>` | leakage measurements | [`MonitorPowerConfig_Leakage`](monitor/funzioni-01.md) |
 | `pwridle02` | `<Raw W> <VB H> <Vopu scale factor>` | cgu sleep mode | [`MonitorPowerConfig_CguSleepMode`](monitor/funzioni-01.md) |
@@ -92,7 +92,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## FsList
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `set_media` | `<media_name>` | Choose media types | [`MonitorSetMedia`](monitor/funzioni-01.md) |
 | `smed` | `<media_name>` | Choose media types | [`MonitorSetMedia`](monitor/funzioni-01.md) |
@@ -155,14 +155,14 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Player
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `aplay` | `<index>` | AudioPlay | [`MonitorAudioPlay`](monitor/funzioni-01.md) |
 | `astop` |  | AudioStop | [`MonitorAudioStop`](monitor/funzioni-01.md) |
 
 ## SensorList
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `ssw` | `I43_SetSensorWindow` | mode left top width height | [`MonitorSetSensorWindow`](monitor/funzioni-01.md) |
 | `setpixel` | `SensorSetTestPixel` | on R Gr B Gb | [`MonitorSensorSetTestPixel`](monitor/funzioni-01.md) |
@@ -204,7 +204,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## DefaultList
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `help` | `<name>` | Prints function help | [`MonitorHelp`](monitor/funzioni-01.md) |
 | `ls` | `[prefix]` | Prints all avaliable functions help | [`MonitorList`](monitor/funzioni-01.md) |
@@ -214,7 +214,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Basic
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `vscale` | `<height>` | Test Bayern VScaler | [`MonitorVScalerTest`](monitor/funzioni-01.md) |
 | `rg` | `<addr> [dec/bin/hex]` | Read 16bit GPP RAM address | [`MonitorReadGppRam`](monitor/funzioni-01.md) |
@@ -300,7 +300,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Memory
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `rl` | `<addr> [dec/bin/hex]` | Read 32 bit address | [`MonitorReadLong`](monitor/funzioni-01.md) |
 | `wl` | `<addr> <data>` | Write 32 bit address | [`MonitorWriteLong`](monitor/funzioni-01.md) |
@@ -322,7 +322,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Sdio
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `sdioi` | `<0-FCU 1-SFCU> <0-1BIT 1-4BIT>` | SDIO card init 1BIT/4BIT | [`MonitorSdioInit`](monitor/funzioni-01.md) |
 | `sdiori` |  | SDIO card read info | [`MonitorSdioReadInfo`](monitor/funzioni-01.md) |
@@ -340,7 +340,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Transcoder
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `trans` | `<input_obj> <ext> <start_time> <end_time>` |  | [`MonitorTranscoderCapture`](monitor/funzioni-01.md) |
 | `tkill` | `<>` | Exit transcoder | [`MonitorTranscoderKill`](monitor/funzioni-01.md) |
@@ -365,7 +365,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## Cache
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `cache` | `[penalty¦miss¦gallow]` | Cache debug | [`MonitorCacheTest`](monitor/funzioni-01.md) |
 | `cachecop` | `[penalty¦miss¦gallow¦lock¦unlock]` | Cache debug on COP | [`MonitorCacheTestCop`](monitor/funzioni-01.md) |
@@ -373,7 +373,7 @@ Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione
 
 ## HceMain
 
-| Comando | Parametri | Descrizione originale | Funzione |
+| Command | Parameters | Original description | Function |
 |---|---|---|---|
 | `dummy` | `<var 1> <var 2>` | Print the input numbers | [`MonitorDummy`](camera/funzioni-01.md) |
 | `mid` |  |  | [`MonitorMediaID`](camera/funzioni-01.md) |

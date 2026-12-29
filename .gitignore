@@ -42,15 +42,8 @@ analisi/studio/prove-usb/originali/
 *.srw
 *.dng
 *.tif
-# Quaderno di laboratorio: registri, copie della memoria, schermate. Restano solo gli studi
-local-research/*
-!local-research/README.md
-!local-research/mappa-comandi-usb.md
-!local-research/monitor-letture.md
-!local-research/ricerca-2026-12-28.md
-!local-research/registro-letture-03-0d.md
-!local-research/output-letture-03-2026-12-28-123115.txt
-!local-research/leggi_parametri.py
+# Private lab notebook: logs, memory copies, screenshots
+local-research/
 
 # Rete di sicurezza, ovunque: copie della memoria, firmware, foto, video, registri e file locali.
 # Git distingue maiuscole e minuscole su Linux.

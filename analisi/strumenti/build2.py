@@ -20,7 +20,7 @@ for a,n in extra.items(): fn[a]=n; src[a]='euristica'
 FA=sorted(fn); (lambda *a:None)('functions',len(FA),'extra',len(extra))
 miss=[t for t in real if t not in fn and not inside(t)]; (lambda *a:None)('call targets unresolved',len(miss),[(hex(t),seen.get(t)) for t in miss][:30])
 names={a:[n for t,n in seen[a] if not isLC(n)] or [n for t,n in seen[a]] for a in FA}
-bind={a:('statica' if all(t=='t' for t,n in seen[a]) else 'debole' if any(t in 'WV' for t,n in seen[a]) else 'globale') for a in FA}
+bind={a:('static' if all(t=='t' for t,n in seen[a]) else 'weak' if any(t in 'WV' for t,n in seen[a]) else 'global') for a in FA}
 GP=0x8008c020
 SAll=sorted(a for a in seen if a>=0x80000180)
 def sym(a):

@@ -1,5 +1,5 @@
-Mettere qui `ST500_FW_1008241.zip`, il firmware ufficiale Samsung 1008241. Non è incluso: è di Samsung.
+Put `ST500_FW_1008241.zip` here: Samsung's official firmware 1008241. It is not included because it belongs to Samsung.
 
-SHA-256 dello zip: `0fecfed5f73c802596017ad2b7ba8bff3d89edd97bbed77cf90a297fe97b5c1c`
+SHA-256 of the zip: `0fecfed5f73c802596017ad2b7ba8bff3d89edd97bbed77cf90a297fe97b5c1c`
 
-Poi, dalla cartella principale: `python3 analisi/strumenti/prepara.py`
+Then, from the main folder: `python3 analisi/strumenti/prepara.py`

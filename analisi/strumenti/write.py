@@ -5,7 +5,8 @@ os.makedirs(W_+'/indice')
 def put(p,t):
     os.makedirs(os.path.dirname(W_+'/'+p),exist_ok=True); open(W_+'/'+p,'w').write(t.rstrip()+'\n')
 corti=lambda l:[x if len(x)<=48 else x[:47]+'…' for x in (re.sub(r'(AceDB Created By).*',r'\1…',s,flags=re.S) for s in l[:3])]
-it=lambda n:f'{n:,}'.replace(',','.')
+it=lambda n:f'{n:,}'
+sure=lambda c:c in('certo','certain') # old and new label from areas.py
 clean=lambda s:re.sub(r'^(\.\./)+','',s)
 page={}; stats={}
 for k,d_,t,txt in AREE:
@@ -21,11 +22,11 @@ for k,d_,t,txt in AREE:
     loc=[]
     for pi,p in enumerate(pages,1):
         pn=f'funzioni-{pi:02d}.md'
-        o=[f'# {t}: funzioni, parte {pi} di {len(pages)}\n',f'[Inizio](../README.md) · [{t}](README.md)'+(f' · [precedente](funzioni-{pi-1:02d}.md)' if pi>1 else '')+(f' · [successiva](funzioni-{pi+1:02d}.md)' if pi<len(pages) else '')+'\n']
+        o=[f'# {t}: functions, part {pi} of {len(pages)}\n',f'[Home](../README.md) · [{t}](README.md)'+(f' · [previous](funzioni-{pi-1:02d}.md)' if pi>1 else '')+(f' · [next](funzioni-{pi+1:02d}.md)' if pi<len(pages) else '')+'\n']
         for (title,conf),l,cont in p:
-            o.append(f"## {esc(title)}{' (continua)' if cont else ''}\n")
-            o.append(f"{len(l)} funzioni, da `{l[0]:08x}` a `{l[-1]:08x}`. "+('File sorgente certo.' if conf=='certo' else 'Raggruppamento dedotto.')+'\n')
-            o.append('| Indirizzo | Funzione | Byte | Cosa si vede nel codice | Chiama | Chiamata da |\n|---|---|--:|---|---|---|')
+            o.append(f"## {esc(title)}{' (continued)' if cont else ''}\n")
+            o.append(f"{it(len(l))} function{'s' if len(l)>1 else ''}, `{l[0]:08x}` to `{l[-1]:08x}`. "+('Source file certain.' if sure(conf) else 'Grouping deduced.')+'\n')
+            o.append('| Address | Function | Bytes | Seen in the code | Calls | Called by |\n|---|---|--:|---|---|---|')
             for a in l:
                 g=G[a]; nn=' = '.join(code(dem.get(x,x)[:110]) for x in g['names'][:3])
                 o.append(f"| `{a:08x}` | {nn} | {g['n']*4} | {seen_(a)} | {lst([c for c in g['calls'] if c in fn]) or '—'} | {callers_(a)} |"); page[a]=(d_,pn)
@@ -35,13 +36,13 @@ for k,d_,t,txt in AREE:
     by=sum(G[a]['n'] for a in fs)*4; stats[k]=(len(fs),by,len(pages))
     kn=[(n,inv[n]) for n in NOTE if n in inv and info[inv[n]][0]==k]
     top=sorted(fs,key=lambda a:-len(G[a]['callers']))[:12]; big=sorted(fs,key=lambda a:-G[a]['n'])[:12]
-    o=[f'# {t}\n','[Inizio](../README.md)\n',txt+'\n',f'**{it(len(fs))} funzioni**, {it(by//1024)} KB di codice.\n']
-    if kn: o+=['## Funzioni studiate a mano\n','| Funzione | Cosa fa | Pagina |\n|---|---|---|']+[f"| `{n}` | {NOTE[n]} | [{page[a][1][:-3]}]({page[a][1]}) |" for n,a in kn]+['']
-    o+=['## Funzioni più richiamate\n',', '.join(f"{code(short(a,50))} ({len(G[a]['callers'])})" for a in top if G[a]['callers'])+'\n','## Funzioni più grandi\n',', '.join(f"{code(short(a,50))} ({it(G[a]['n']*4)} byte)" for a in big)+'\n']
-    o+=['## Contenuto\n','| Gruppo | Origine | Funzioni | Indirizzi | Pagina |\n|---|---|--:|---|---|']
-    for title,conf,l,pn,cont in loc: o.append(f"| {esc(title)}{' (continua)' if cont else ''} | {'file certo' if conf=='certo' else 'dedotto'} | {len(l)} | `{l[0]:08x}`–`{l[-1]:08x}` | [{pn[:-3]}]({pn}) |")
+    o=[f'# {t}\n','[Home](../README.md)\n',txt+'\n',f'**{it(len(fs))} functions**, {it(by//1024)} KB of code.\n']
+    if kn: o+=['## Functions studied by hand\n','| Function | What it does | Page |\n|---|---|---|']+[f"| `{n}` | {NOTE[n]} | [{page[a][1][:-3]}]({page[a][1]}) |" for n,a in kn]+['']
+    o+=['## Most called functions\n',', '.join(f"{code(short(a,50))} ({len(G[a]['callers'])})" for a in top if G[a]['callers'])+'\n','## Largest functions\n',', '.join(f"{code(short(a,50))} ({it(G[a]['n']*4)} bytes)" for a in big)+'\n']
+    o+=['## Contents\n','| Group | Origin | Functions | Addresses | Page |\n|---|---|--:|---|---|']
+    for title,conf,l,pn,cont in loc: o.append(f"| {esc(title)}{' (continued)' if cont else ''} | {'certain' if sure(conf) else 'deduced'} | {len(l)} | `{l[0]:08x}`–`{l[-1]:08x}` | [{pn[:-3]}]({pn}) |")
     put(f'{d_}/README.md','\n'.join(o))
-# indice alfabetico
+# alphabetical index
 let=collections.defaultdict(list)
 for a in FA:
     for n in G[a]['names']:
@@ -51,18 +52,18 @@ for c,l in let.items():
     for i,p in enumerate(parts,1):
         fnm=f"{c}{'' if len(parts)==1 else '-%d'%i}.md"
         nav=' · '.join(f"[{j}]({c}-{j}.md)" for j in range(1,len(parts)+1)) if len(parts)>1 else ''
-        put(f'indice/{fnm}',f'# Indice: {c}\n\n[Inizio](../README.md) · [Indice](README.md) {nav}\n\n| Funzione | Indirizzo | Area |\n|---|---|---|\n'+'\n'.join(f"| {code(d[:140])} | `{a:08x}` | [{AT[info[a][0]]}](../{page[a][0]}/{page[a][1]}) |" for d,a in p))
+        put(f'indice/{fnm}',f'# Index: {c}\n\n[Home](../README.md) · [Index](README.md) {nav}\n\n| Function | Address | Area |\n|---|---|---|\n'+'\n'.join(f"| {code(d[:140])} | `{a:08x}` | [{AT[info[a][0]]}](../{page[a][0]}/{page[a][1]}) |" for d,a in p))
     let[c]=(len(l),len(parts))
-put('indice/README.md','# Indice alfabetico\n\n[Inizio](../README.md)\n\nIl trattino basso iniziale è ignorato nell\'ordinamento.\n\n| Lettera | Nomi | Pagine |\n|---|--:|---|\n'+'\n'.join(f"| {c} | {it(n)} | "+(' '.join(f'[{j}]({c}-{j}.md)' for j in range(1,p+1)) if p>1 else f'[{c}]({c}.md)')+' |' for c,(n,p) in sorted(let.items())))
+put('indice/README.md','# Alphabetical index\n\n[Home](../README.md)\n\nLeading underscores are ignored when sorting.\n\n| Letter | Names | Pages |\n|---|--:|---|\n'+'\n'.join(f"| {c} | {it(n)} | "+(' '.join(f'[{j}]({c}-{j}.md)' for j in range(1,p+1)) if p>1 else f'[{c}]({c}.md)')+' |' for c,(n,p) in sorted(let.items())))
 # CSV
 with open(W_+'/funzioni.csv','w',newline='') as f:
-    w=csv.writer(f); w.writerow('indirizzo,nome,nome_simbolo,byte,area,gruppo,origine_gruppo,visibilita,confini,comportamento,chiama,chiamata_da,puntatore_in,tabelle,chiamate_indirette,dati,testi,pagina'.split(','))
+    w=csv.writer(f); w.writerow('address,name,symbol_name,bytes,area,group,group_origin,visibility,bounds,behavior,calls,called_by,pointer_in,tables,indirect_calls,data,texts,page'.split(','))
     J=lambda l:' '.join(G[c]['names'][0] for c in l if c in fn)
     for a in FA:
-        g=G[a]; w.writerow([f'{a:08x}',disp(a),' = '.join(g['names']),g['n']*4,info[a][0],clean(info[a][1]),info[a][2],g['bind'],'esatti' if g['src']=='fde' else 'stimati',(B[a] or '').replace('`',''),J(g['calls']),J(g['callers']),J(g['taken']),' '.join(g['tab']),g['ind'],' '.join(g['gl']),' ¦ '.join(corti(g['st'])),'/'.join(page[a])])
+        g=G[a]; w.writerow([f'{a:08x}',disp(a),' = '.join(g['names']),g['n']*4,info[a][0],clean(info[a][1]),'certain' if sure(info[a][2]) else 'deduced',{'statica':'static','debole':'weak','globale':'global'}.get(g['bind'],g['bind']),'exact' if g['src']=='fde' else 'estimated',(B[a] or '').replace('`',''),J(g['calls']),J(g['callers']),J(g['taken']),' '.join(g['tab']),g['ind'],' '.join(g['gl']),' ¦ '.join(corti(g['st'])),'/'.join(page[a])])
 def link(a,up=''): return f"[{code(short(a))}]({up}{page[a][0]}/{page[a][1]})"
 # monitor
-o=['# Comandi del monitor di debug\n','[Inizio](README.md)\n',"Il firmware contiene una riga di comando per sviluppatori. Le descrizioni in inglese sono quelle originali scritte nel firmware.\n","Nel codice i comandi arrivano da tre punti: il thread `MonitorMain`, la funzione `I43_MonitorCmd` e i comandi USB interni `OnMonitorCmd`. La via più semplice sembra il [controllo remoto USB](controllo-remoto-usb.md), comando `ef`; **non è stata provata**. La console seriale non è disponibile nell'uso normale: `MonitorMain` si chiude quando parte `HceMain`. Alcuni comandi scrivono direttamente in memoria o sui motori: non usarli alla cieca.\n"]
+o=['# Debug monitor commands\n','[Home](README.md)\n',"The firmware contains a command line for developers. The descriptions are the original ones written in the firmware.\n","Commands reach the code from three places: the `MonitorMain` thread, the function `I43_MonitorCmd` and the internal USB command `OnMonitorCmd`. The easiest way seems to be [USB remote control](controllo-remoto-usb.md), command `ef`; it has **not been tested**, and the printed text does not come back to the computer. The serial console is not available in normal use: `MonitorMain` exits when `HceMain` starts. Some commands write straight to memory or move the motors: do not use them blindly. Which commands only read and which to avoid: [monitor study](../analisi/studio/monitor.md).\n"]
 tot=0
 for sa in sorted(seen):
     for t,n in seen[sa]:
@@ -74,28 +75,35 @@ for sa in sorted(seen):
                 if None in v or not v[0] or v[3] not in fn: break
                 rows.append((cstr(v[0]) or raw(v[0],1).decode('latin1'),*( (cstr(x) or '') if x else '' for x in v[1:3]),v[3])); j+=1
             if rows:
-                tot+=len(rows); o+=[f'## {n[8:]}\n','| Comando | Parametri | Descrizione originale | Funzione |\n|---|---|---|---|']+[f'| {code(c)} | {code(p)} | {esc(x.strip())} | {link(f)} |' for c,p,x,f in rows]+['']
+                tot+=len(rows); o+=[f'## {n[8:]}\n','| Command | Parameters | Original description | Function |\n|---|---|---|---|']+[f'| {code(c)} | {code(p)} | {esc(x.strip())} | {link(f)} |' for c,p,x,f in rows]+['']
 put('comandi-monitor.md','\n'.join(o)); print('monitor',tot)
-# file scheda
+# card files
 card=collections.defaultdict(list)
 for a in FA:
     for s in G[a]['st']:
         if re.match(r'(?i)^[iac]:[\\/]',s): card[s.strip()].append(a)
-KN={r'i:\ipc_d':('RAW','Attiva la modalità RAW se contiene `save raw mode`'),r'i:\test.raw':('RAW','Immagine caricata da `load raw mode`')}
+KN={'ipc_d':'Enables RAW if it contains `save raw mode`','test.raw':'Image loaded by `load raw mode`',
+'aedebug.txt':'Needed by all the other `ae….txt` files; alone it changes nothing','aegetlscbin.txt':'Copies the lens shading tables **to** the card','aegetdefectbin.txt':'Copies the defective pixel maps **to** the card','aesetlscbin.txt':'Copies the lens shading tables from the card **into** the camera',
+'aeconfirmtable.txt':'At least 150 flashes in a row','aeflashtable.txt':'At least 150 flashes in a row','aeiso100.txt':'Starts a series of shots','aeiso100confirm.txt':'Shoots with fixed values','aelinearity_gain_capt.txt':'Starts a series of shots','aelinearity_shutter_capt.txt':'Starts a series of shots','aelinearity_gain_live.txt':'Only shows a text','aelinearity_shutter_live.txt':'Only shows a text','aegetflashtime.txt':'Records flash timing',
+'awbrgb2yuv.txt':'No effect: nothing calls the function that reads it','c_ielois.hex':'Rewrites the stabilizer program; also at power on (`HCE_OnCreate`) if test point `TEST_TP1` is high','default_bg.b18':'`FpgaBmpWrite` erases the whole front display memory','ani_upgrade.txt':'Erases the front display memory before checking the images','qa.txt':'Read when the settings open: starts a language test','wdm.txt':'Enables [USB remote control](controllo-remoto-usb.md)','testforte.txt':'Same as `WDM.txt`'}
+SAFE={'aedebug.txt','aegetlscbin.txt','aegetdefectbin.txt','aelinearity_gain_live.txt','aelinearity_shutter_live.txt','aegetflashtime.txt'} # match RISK by name only
+def warn(s):
+    b=s.replace('/','\\').split('\\')[-1].lower() if s[0].lower()=='i' else ''
+    return '. '.join(x for x in('**Caution**' if RISK.search(s) and b not in SAFE else '',KN.get(b,'')) if x)
 RISK=re.compile(r'(?i)up\.grade|\.elf|fwup|ani_upgrade|DEFECT|LSC|ADJ|RESET|SampleProduct|Tautology|TestForte|WDM|aesetlsc|OneCard|e2p|config|burnin|serial|mcu|flash|OIS|\.hex|CHECK|\.bin|aedebug\.txt|ACCEL|adjust|aeconfirm|aeiso100|aelinearity|aeflash|default_BG|qa\.txt|LENS|IRIS|SHUTTER|_OB|TILT|punt')
-o=['# File letti o scritti sulle memorie\n','[Inizio](README.md)\n',"Tutti i percorsi scritti in chiaro nel codice. `i:` è la memoria in uso (di norma la scheda), `c:` è la memoria interna, `a:` contiene le risorse. `%d` e simili vengono sostituiti con un numero o un nome.\n","**Attenzione** segnala nomi collegati ad aggiornamento, taratura, configurazione o prove di fabbrica: non mettere quei file sulla scheda. L'assenza dell'avviso **non** garantisce che un file sia innocuo. `aeconfirmtable.txt` fa partire almeno 150 lampi, `default_BG.b18` cancella la memoria dello schermo frontale, `ANI_UPGRADE.TXT` cancella prima di controllare le immagini. `aegetlscbin.txt` e `aegetdefectbin.txt` copiano la taratura verso la scheda; `aesetlscbin.txt` fa il contrario.\n"]
-for u,tt in(('i','Scheda o memoria in uso'),('c','Memoria interna'),('a','Risorse')):
+o=['# Files read or written on the memories\n','[Home](README.md)\n',"All the paths written in plain text in the code. `i:` is the memory in use (normally the card), `c:` is the internal memory, `a:` holds the resources. `%d` and similar are replaced by a number or a name.\n","**Caution** marks names linked to updating, calibration, configuration or factory tests: do not put those files on the card. No mark does **not** mean a file is harmless. The `ae….txt` files work only together with `aedebug.txt`. More details: [special card files](../analisi/studio/configurazione.md#6-special-files-on-the-card) and [exposure debug files](../analisi/studio/esposizione.md#6-debug-files-aetxt).\n"]
+for u,tt in(('i','Card or memory in use'),('c','Internal memory'),('a','Resources')):
     l=sorted((s for s in card if s[0].lower()==u),key=str.lower)
-    if l: o+=[f'## {tt} (`{u}:`)\n','| Percorso | Avviso | Funzioni che lo usano |\n|---|---|---|']+[f"| {code(s)} | {'**Attenzione**' if RISK.search(s) else ''} | {', '.join(link(a) for a in card[s][:4])}{' +%d'%(len(card[s])-4) if len(card[s])>4 else ''} |" for s in l]+['']
-put('file-su-scheda.md','\n'.join(o)); print('percorsi',len(card))
+    if l: o+=[f'## {tt} (`{u}:`)\n','| Path | Notes | Functions that use it |\n|---|---|---|']+[f"| {code(s)} | {warn(s)} | {', '.join(link(a) for a in card[s][:4])}{' +%d'%(len(card[s])-4) if len(card[s])>4 else ''} |" for s in l]+['']
+put('file-su-scheda.md','\n'.join(o)); print('paths',len(card))
 # config
 cf=collections.defaultdict(lambda:(set(),set())); unk=0
 for i,n in enumerate(('ConfigGet','ConfigSet')):
     for c,_,r,_ in callsites(n):
         if r[0] is None: unk+=1
         else: cf[r[0]][i].add(c)
-CN={0x3c:'Ultimo modo usato',0x5b:'Prova di produzione, prima chiave',0x5c:'Prova di produzione, seconda chiave',0x8a:'Stile del Photo Styler',0x9d:'Software per PC integrato',0x18:'Collegamento USB: 0 Auto, 1 Computer, 2 Printer',0xd1:'Dimostrazione schermo frontale',6:'Numero progressivo usato anche per i file RAW',0x24:'Rosso personalizzato',0x6b:'Livello di saturazione',0x32b:'Modalità prodotto campione',9:'Formato video',0x13:'Lampada AF',0x17:'Durata della revisione: 0, 0,5, 1, 3 s',0x27:'ISO, 0–8',0x2a:'Dimensione della foto',0x2b:'Qualità della foto',0x2c:'Misurazione: multi, spot, centro',0x34:'Flash in Program',0x35:'Flash in Notte',0x58:'Tempo della posa lunga',0x59:'Diaframma della posa lunga',0x69:'Interruttore della saturazione',0x79:'Flash in Smart Auto',0x7c:'Flash in Portrait',0x7d:'Flash in Easy',0x7f:'Flash in Children',0x8d:'Flash in Beauty',0x95:'Flash in Angle',0x83:'Tipo di scatto',0x94:'Tipo di scatto in Children',0x2f9:'Gioco dello zoom',**{k:'Accelerometro' for k in range(0x32c,0x332)},**{k:'Tocco' for k in range(0xc1,0xd1)}}
-o=['# Voci di configurazione\n','[Inizio](README.md)\n',f"Le impostazioni salvate sono numerate e passano da `ConfigGet` e `ConfigSet`. Qui c'è chi legge e chi scrive ogni numero: il significato si ricava dai nomi. In {unk} punti il numero è calcolato durante l'esecuzione e quindi non compare. L'elenco è incompleto: mancano alcune scritture indirette e gli accessi tramite `AeHWGetConfig`, e le letture attribuite alle voci 0 e 400 sono errate. Altre voci: [configurazione](../analisi/studio/configurazione.md), [interfaccia](../analisi/studio/interfaccia.md).\n",'| Voce | Esadecimale | Significato noto | Scritta da | Letta da |\n|--:|---|---|---|---|']
+CN={0:'First validity byte (`51`). The reads listed here are wrong',6:'Last file number, also used for RAW files',8:'Selected scene',9:'Video size',0xe:'Auto power off',0x10:'Date format',0x13:'AF lamp',0x15:'Display brightness',0x17:'Review after the shot: 0, 0.5, 1, 3 s',0x18:'USB connection: 0 Auto, 1 Computer, 2 Printer',0x19:'Start image',0x1c:'Display power save',0x1e:'AF sound',0x23:'Self-timer sound',0x24:'Custom red',0x25:'Custom green',0x26:'Custom blue',0x27:'ISO, 0–8',0x28:'White balance',0x29:'Exposure compensation',0x2a:'Photo size. `Cmd_Set` writes it only in factory scripts',0x2b:'Photo quality',0x2c:'Metering: multi, spot, center',0x34:'Flash in Program',0x35:'Flash in Night',0x3c:'Last mode used',0x58:'Long exposure time',0x59:'Long exposure aperture',0x5b:'Production test, first key',0x5c:'Production test, second key',0x69:'Saturation switch',0x6b:'Saturation level',0x79:'Flash in Smart Auto',0x7c:'Flash in Portrait',0x7d:'Flash in Auto (Easy)',0x7f:'Flash in Children',0x83:'Drive (single, burst…)',0x8a:'Photo Styler style',0x8d:'Flash in Beauty Shot',0x94:'Drive in Children',0x95:'Flash in Frame Guide',0x9d:'Built-in PC software',0xd1:'Front display demo',400:'One of the 11 defocus values. The reads listed here are wrong',0x2f9:'Zoom backlash',0x32b:'Sample product mode',**{k:'Accelerometer' for k in range(0x32c,0x332)},**{k:'Touch' for k in range(0xc1,0xd1)}}
+o=['# Configuration entries\n','[Home](README.md)\n',f"Saved settings are numbered and go through `ConfigGet` and `ConfigSet`. This page shows who reads and who writes each number. In {unk} places the number is computed at run time, so it is not listed.\n","The list is incomplete. It misses functions that jump to `ConfigSet` instead of calling it (for example for entries `8`, `e`, `10`, `13`, `15`, `18`, `19`, `1c`, `1e`, `23`, `28`, `29` and `34`), and accesses through `AeHWGetConfig` and `AeHWSetConfig`. All known entries, with defaults and limits: [configuration study](../analisi/studio/configurazione.md#4-the-entries). Menu values: [interface study](../analisi/studio/interfaccia.md#3-menu-map).\n",'| Entry | Hex | Known meaning | Written by | Read by |\n|--:|---|---|---|---|']
 for k in sorted(cf): o.append(f"| {k} | `0x{k:x}` | {CN.get(k,'')} | {lst(sorted(cf[k][1]),4) or '—'} | {lst(sorted(cf[k][0]),4) or '—'} |")
 put('configurazione.md','\n'.join(o)); print('config',len(cf),unk,[ (k,[G[x]['names'][0] for x in cf[k][1]][:3]) for k in CN])
 # thread
@@ -105,126 +113,128 @@ for n in('OsThreadCreateEx','OsThreadCreateStatic','OsThreadCreateDynamic','OsTh
         if r[1] in fn: th.append((cstr(r[0]) if r[0] and r[0]>=0x80000180 and cstr(r[0]) else (raw(r[0],8).split(b'\0')[0].decode('latin1') if r[0] and r[0]>=0x80000180 else ''),r[1],c))
 th=list(dict.fromkeys(th)); print('thread',len(th))
 import json; json.dump(dict(stats=stats,threads=th),open('stats.json','w'))
-T='| Nome | Funzione | Creato da |\n|---|---|---|\n'+'\n'.join(f'| {code(n) or "—"} | {link(f)} | {link(c)} |' for n,f,c in sorted(th,key=lambda x:x[0].lower()))
+T='| Name | Function | Created by |\n|---|---|---|\n'+'\n'.join(f'| {code(n) or "—"} | {link(f)} | {link(c)} |' for n,f,c in sorted(th,key=lambda x:x[0].lower()))
 code_b=sum(G[a]['n'] for a in FA)*4
-put('architettura.md',f'''# Architettura
+put('architettura.md',f'''# Architecture
 
-[Inizio](README.md)
+[Home](README.md)
 
-Processore MIPS a 32 bit little-endian, piattaforma Zoran COACH 10, sistema operativo ThreadX. Nome in codice della macchina: COLUMBUS_IEL.
+32-bit little-endian MIPS processor, Zoran COACH 10 platform, ThreadX operating system. Code name of the camera: COLUMBUS_IEL.
 
-## Strati
+## Layers
 
-| Strato | Prefissi tipici | Chi l'ha scritto |
+| Layer | Typical prefixes | Written by |
 |---|---|---|
-| Interfaccia e logica della camera | `HCE_`, `UI_`, `ui_osd_`, `Af_`, `Ae`, `Awb`, `IPC_` | Samsung |
-| Interfaccia tra i due | `Hce…` (la piattaforma chiama Samsung), `I43_…` (Samsung chiama la piattaforma) | entrambi |
-| Servizi | `App…`, `Still…`, `Browse…`, `DirectMovie…` | Zoran |
-| Sistema e driver | `Os…`, `Path…`, `Sensor…`, `Vopu…`, `_tx_…`, `_fx_…` | Zoran, Express Logic |
-| Componenti esterni | `FT_`, `HB_`, `png_`, `ImmVibe…`, `MC…`, `dio…` | terzi |
+| Interface and camera logic | `HCE_`, `UI_`, `ui_osd_`, `Af_`, `Ae`, `Awb`, `IPC_` | Samsung |
+| Link between the two | `Hce…` (the platform calls Samsung), `I43_…` (Samsung calls the platform) | both |
+| Services | `App…`, `Still…`, `Browse…`, `DirectMovie…` | Zoran |
+| System and drivers | `Os…`, `Path…`, `Sensor…`, `Vopu…`, `_tx_…`, `_fx_…` | Zoran, Express Logic |
+| External components | `FT_`, `HB_`, `png_`, `ImmVibe…`, `MC…`, `dio…` | third parties |
 
-L'attribuzione degli strati è una mia lettura di nomi e percorsi.
+The layers are deduced from names and paths.
 
-## Accensione
+## Power on
 
-`_start` → `main` → ThreadX → `tx_application_define` → thread `AppBootPrimary` → `AppBootSectionInit`, che carica le parti successive e avvia schermo e sensore → `HceProc` crea il thread di `HceMain` → `HCE_ChangeHCEMode4Bootup` entra nel primo modo.
+`_start` → `main` → ThreadX → `tx_application_define` → thread `AppBootPrimary` → `AppBootSectionInit`, which loads the other parts and starts display and sensor → `HceProc` creates the `HceMain` thread → `HCE_ChangeHCEMode4Bootup` enters the first mode.
 
-## Uno scatto, lato resa
+## One shot, image side
 
-`CaptureOnFileCreate` usa il puntatore a `HceCaptureDramManipulation`, che lavora sui dati in memoria in quest'ordine: fine stabilizzazione ottica, righe verticali, bianco (`AwbDramManipulationCapture`), riduzione del mosso, esposizione (`AeDramManipulationCapture`), infine `IPC_Setting`. È qui che passa anche il RAW. Un look personalizzato nel firmware andrebbe inserito in questi punti.
+`CaptureOnFileCreate` uses the pointer to `HceCaptureDramManipulation`, which works on the data in memory in this order: end of optical stabilization, vertical lines, white balance (`AwbDramManipulationCapture`), anti-shake filter, exposure (`AeDramManipulationCapture`), and last `IPC_Setting`. RAW saving also happens here. A custom look in the firmware would go in these places. Full list: [color study](../analisi/studio/colore.md#1-from-sensor-to-jpeg).
 
-## Parti del file di aggiornamento
+## Parts of the update file
 
-| Posizione nel file | Contenuto | Mappato |
+| Position in the file | Content | Mapped |
 |---|---|---|
-| `0x000200` | Caricatore per avvii dall'esterno, avvio a `80010040` | [Quasi tutto](codice-ausiliario.md), per confronto |
-| `0x100640` | Secondo avvio a `81000400`, circa 3 KB | [Sì](../analisi/studio/aggiornamento.md) |
-| `0x102640` | Codice residente, da `80000180` | Sì |
-| `0x1a0240` | Piattaforma, 3A e resa, da `80084b20` | Sì |
-| `0x33fc48` | Video, USB, riproduzione, volti e database, da `802244e8` | Sì |
-| `0x735ce4` | Logica camera, menu e scatto, da `8061a540`, e dati da `809a1130` | Sì |
-| `0xa44840` | Disco delle risorse | [Sì](risorse.md) |
-| `0xa4f240` – `0xa54a40` | Quattro programmi audio del coprocessore, a `bfc08000`, contenuti nel disco | [Sì](codice-ausiliario.md) |
+| `0x000200` | Loader for external boot, starts at `80010040` | [Almost all](codice-ausiliario.md), by comparison |
+| `0x100640` | Second boot at `81000400`, about 3 KB | [Yes](../analisi/studio/aggiornamento.md) |
+| `0x102640` | Resident code, from `80000180` | Yes |
+| `0x1a0240` | Platform, 3A and image processing, from `80084b20` | Yes |
+| `0x33fc48` | Video, USB, playback, faces and database, from `802244e8` | Yes |
+| `0x735ce4` | Camera logic, menus and shooting, from `8061a540`, and data from `809a1130` | Yes |
+| `0xa44840` | Resource disk | [Yes](risorse.md) |
+| `0xa4f240` – `0xa54a40` | Four audio programs for the coprocessor, at `bfc08000`, stored in the disk | [Yes](codice-ausiliario.md) |
 
-## Thread
+## Threads
 
-{len(th)} thread di cui il codice mostra chiaramente la funzione. Altri vengono creati con parametri calcolati e non compaiono. `UartAgent` in questa versione non serve comandi.
+{len(th)} threads whose function is clear in the code. Others are created with computed parameters and are not listed. `UartAgent` serves no commands in this version: bit 2 of the fixed setting `0x29` is 0 ([debug serial port](../analisi/studio/ottica-hardware.md#debug-serial-port)).
 
 {T}
 ''')
-put('usb-ptp.md',f'''# USB e PTP
+put('usb-ptp.md',f'''# USB and PTP
 
-[Inizio](README.md) · [Area USB](usb/README.md)
+[Home](README.md) · [USB area](usb/README.md)
 
-Tabella costruita da `PtpHandlersInit`. Sulla macchina, in modalità PTP, sono annunciati gli stessi codici.
+Table built by `PtpHandlersInit`. In PTP mode the camera announces the same codes.
 
-| Codice | Operazione | Funzione |
+| Code | Operation | Function |
 |---|---|---|
 '''+'\n'.join(f'| `{c}` | {n} | {link(inv[h])} |' for c,n,h in [
-('0x1001','Informazioni sul dispositivo','PtpGetDeviceInfoHandler'),('0x1002','Apri sessione','PtpOpenSessionHandler'),('0x1003','Chiudi sessione','PtpCloseSessionHandler'),('0x1004','Elenco memorie','PtpGetStorageIDsHandler'),('0x1005','Informazioni memoria','PtpGetStorageInfoHandler'),('0x1006','Numero di oggetti','PtpGetNumObjectsHandler'),('0x1007','Elenco oggetti','PtpGetObjectHandlesHandler'),('0x1008','Informazioni oggetto','PtpGetObjectInfoHandler'),('0x1009','Scarica oggetto','PtpGetObjectHandler'),('0x100A','Scarica miniatura','PtpGetThumbHandler'),('0x100B','Elimina oggetto','PtpDeleteObjectHandler'),('0x100C','Annuncia invio file','PtpSendObjectInfoHandler'),('0x100D','Invia file','PtpSendObjectHandler'),('0x100F','Formatta memoria','PtpFormatStoreHandler'),('0x1012','Proteggi oggetto','PtpSetObjectProtectionHandler'),('0x101B','Scarica parte di oggetto','PtpGetObjectHandler'),('0x9005','Come 0x100C, variante "EK"','PtpSendObjectInfoHandler'),('0x9006','Come 0x100D, variante "EK"','PtpSendObjectHandler')])+'''
+('0x1001','Device information','PtpGetDeviceInfoHandler'),('0x1002','Open session','PtpOpenSessionHandler'),('0x1003','Close session','PtpCloseSessionHandler'),('0x1004','List of memories','PtpGetStorageIDsHandler'),('0x1005','Memory information','PtpGetStorageInfoHandler'),('0x1006','Number of objects','PtpGetNumObjectsHandler'),('0x1007','List of objects','PtpGetObjectHandlesHandler'),('0x1008','Object information','PtpGetObjectInfoHandler'),('0x1009','Download object','PtpGetObjectHandler'),('0x100A','Download thumbnail','PtpGetThumbHandler'),('0x100B','Delete object','PtpDeleteObjectHandler'),('0x100C','Announce a file','PtpSendObjectInfoHandler'),('0x100D','Send a file','PtpSendObjectHandler'),('0x100F','Format memory','PtpFormatStoreHandler'),('0x1012','Protect object','PtpSetObjectProtectionHandler'),('0x101B','Download part of an object','PtpGetObjectHandler'),('0x9005','Like 0x100C, "EK" variant','PtpSendObjectInfoHandler'),('0x9006','Like 0x100D, "EK" variant','PtpSendObjectHandler')])+'''
 
-## Cosa significa
+## What it means
 
-- **`0x9005` e `0x9006` non sono comandi segreti di controllo:** puntano alle stesse funzioni dell'invio di un file. `0x9005` controlla in più che il nome non sia vuoto e che il file non esista già.
-- **Lo scatto da computer (`0x100E`) non è nella tabella** e non risulta annunciato dalla macchina.
-- `HcePtpVendorDevicePropHandler`, che servirebbe a proprietà personalizzate, è vuota.
-- `0x1014`–`0x1016` (proprietà) sono annunciati dalla macchina ma non registrati in questa funzione; la macchina dichiara zero proprietà.
+- **`0x9005` and `0x9006` are not hidden control commands:** they point to the same functions that receive a file. `0x9005` also checks that the name is not empty and that the file does not exist yet.
+- **Shooting from the computer (`0x100E`) is not in the table**, and the camera does not announce it.
+- `HcePtpVendorDevicePropHandler`, meant for custom properties, is empty.
+- `0x1014`–`0x1016` (properties) are announced by the camera but not registered in this function; the camera declares zero properties.
 ''')
 exec(open('extra.py').read())
-nf=len(FA); cert=sum(info[a][2]=='certo' for a in FA); ex=sum(G[a]['src']=='fde' for a in FA); nor=sum(callers_(a)=='—' for a in FA); ele=sum(b is not None for b in B.values())
-put('README.md',f'''# Wiki del firmware ST500 1008241
+nf=len(FA); cert=sum(sure(info[a][2]) for a in FA); ex=sum(G[a]['src']=='fde' for a in FA); nor=sum(callers_(a)=='—' for a in FA); ele=sum(b is not None for b in B.values())
+put('README.md',f'''# ST500 firmware 1008241 wiki
 
-Mappa delle **{it(nf)} funzioni** con nome presenti nel firmware globale della Samsung ST500. È ricavata leggendo il codice: le prove sulla macchina sono negli [studi](../analisi/studio/prove-usb.md) e in [firmware-custom](../firmware-custom/README.md).
+Map of the **{it(nf)} named functions** in the global Samsung ST500 firmware. It comes from reading the code; tests on the camera are in the [studies](../analisi/studio/prove-usb.md) and in [firmware-custom](../firmware-custom/README.md).
 
-## Da dove partire
+## Where to start
 
-- [Architettura](architettura.md): strati, accensione, percorso di uno scatto, thread
-- [File sulla scheda](file-su-scheda.md): i file che il firmware cerca, compreso quello del RAW
-- [USB e PTP](usb-ptp.md): i comandi accettati dal computer
-- [Controllo remoto USB](controllo-remoto-usb.md): il protocollo nascosto, provato anche per scatto e scrittura in RAM
-- [Stili e colore](stili-colore.md): curve, matrici e valori del Photo Styler
-- [Modi della macchina](modi.md): modi e combinazioni di tasti da evitare
-- [Aggiornamento](aggiornamento.md): come viene scritto il firmware
-- [Comandi monitor](comandi-monitor.md): la riga di comando interna
-- [Parametri](parametri.md) e [messaggi interni](messaggi.md)
-- [Risorse](risorse.md) e [codice ausiliario](codice-ausiliario.md)
-- [Voci di configurazione](configurazione.md): chi legge e scrive ogni impostazione
-- [Indice alfabetico](indice/README.md): per trovare una funzione dal nome
-- [funzioni.csv](funzioni.csv): tutto in tabella, con gli elenchi completi delle chiamate
+- [Architecture](architettura.md): layers, power on, path of a shot, threads
+- [Files on the card](file-su-scheda.md): the files the firmware looks for, including the RAW one
+- [USB and PTP](usb-ptp.md): the commands accepted from the computer
+- [USB remote control](controllo-remoto-usb.md): the hidden protocol, also tested for shooting and writing to RAM
+- [Styles and color](stili-colore.md): curves, matrices and values of the Photo Styler
+- [Camera modes](modi.md): modes, and key combinations to avoid
+- [Firmware update](aggiornamento.md): how the firmware is written
+- [Monitor commands](comandi-monitor.md): the internal command line
+- [Parameters](parametri.md) and [internal messages](messaggi.md)
+- [Resources](risorse.md) and [auxiliary code](codice-ausiliario.md)
+- [Configuration entries](configurazione.md): who reads and writes each setting
+- [Alphabetical index](indice/README.md): find a function by name
+- [funzioni.csv](funzioni.csv): everything in one table, with the full call lists
 
-Per personalizzare la resa: [Resa immagine](resa/README.md), [Bianco e colore](bianco/README.md), [Esposizione](esposizione/README.md). Le conclusioni pratiche sono nelle [note](../firmware-note.md).
+To customize the look: [Image rendering](resa/README.md), [White balance and color](bianco/README.md), [Exposure](esposizione/README.md). Practical conclusions are in the [notes](../firmware-note.md).
 
-## Studi approfonditi
+## In-depth studies
 
-- [Prove via USB sulla macchina](../analisi/studio/prove-usb.md): cosa funziona davvero
-- [Colore, bianco e RAW](../analisi/studio/colore.md)
-- [Esposizione e flash](../analisi/studio/esposizione.md)
-- [Ottica e hardware](../analisi/studio/ottica-hardware.md)
-- [Interfaccia e menu](../analisi/studio/interfaccia.md)
-- [Messaggi e parametri](../analisi/studio/messaggi-parametri.md)
-- [USB, tutti i comandi](../analisi/studio/usb.md)
-- [Avvio, aggiornamento e recupero](../analisi/studio/aggiornamento.md)
-- [Taratura e configurazione](../analisi/studio/configurazione.md)
+- [USB tests on the camera](../analisi/studio/prove-usb.md): what really works
+- [Color, white balance and RAW](../analisi/studio/colore.md)
+- [Exposure and flash](../analisi/studio/esposizione.md)
+- [Optics and hardware](../analisi/studio/ottica-hardware.md)
+- [Interface and menus](../analisi/studio/interfaccia.md)
+- [Messages and parameters](../analisi/studio/messaggi-parametri.md)
+- [USB, all commands](../analisi/studio/usb.md)
+- [Values read over USB](../analisi/studio/letture-usb.md)
+- [Monitor commands](../analisi/studio/monitor.md)
+- [Boot, update and recovery](../analisi/studio/aggiornamento.md)
+- [Calibration and configuration](../analisi/studio/configurazione.md)
 
-## Aree
+## Areas
 
-| Area | Funzioni | Codice |
+| Area | Functions | Code |
 |---|--:|--:|
 '''+'\n'.join(f'| [{t}]({d}/README.md) | {it(stats[k][0])} | {it(stats[k][1]//1024)} KB |' for k,d,t,_ in AREE)+f'''
-| **Totale** | **{it(nf)}** | **{it(code_b//1024)} KB** |
+| **Total** | **{it(nf)}** | **{it(code_b//1024)} KB** |
 
-## Come leggere le tabelle
+## How to read the tables
 
-- **Cosa si vede nel codice** contiene solo fatti: dati usati, testi citati, e il comportamento delle funzioni più semplici ({it(ele)}), ricavato dalle istruzioni. Le poche funzioni studiate a mano hanno una descrizione vera. Per le altre il nome è l'indizio principale, ma un nome può ingannare.
-- **Chiama** e **Chiamata da** mostrano i primi cinque nomi; `+N` indica quanti ne mancano. Gli elenchi completi sono nel CSV. "Via puntatore" vuol dire che l'indirizzo viene preso, non necessariamente eseguito.
-- **File certo**: il file sorgente è citato nel codice ({it(cert)} funzioni). **Dedotto**: area assegnata da posizione e nome ({it(nf-cert)} funzioni), quindi qualche assegnazione può essere sbagliata.
+- **Seen in the code** holds only facts: data used, texts quoted, and what the simplest functions do ({it(ele)}), taken from their instructions. The few functions studied by hand have a real description. For the others the name is the main clue, and a name can mislead.
+- **Calls** and **Called by** show the first five names; `+N` says how many are missing. The full lists are in the CSV. "Via pointer" means the address is taken, not necessarily run.
+- **Certain**: the source file is named in the code ({it(cert)} functions). **Deduced**: area chosen from position and name ({it(nf-cert)} functions), so some may be wrong.
 
-## Limiti
+## Limits
 
-- **Funzioni senza riferimenti noti:** {it(nor)} hanno "—" in *Chiamata da*. Possono essere inutilizzate, oppure chiamate in un modo che l'analisi non vede.
-- **Dimensioni:** {it(ex)} sono esatte, prese dalle tabelle del compilatore; {it(nf-ex)} sono stimate.
-- **Codice fuori dal totale:** caricatore ({EXTRA['lr']} funzioni riconosciute su {EXTRA['lo']}) e coprocessore audio ({EXTRA['cop']}) sono in [Codice ausiliario](codice-ausiliario.md).
-- **Contenuto delle funzioni:** tutte hanno nome, posizione e collegamenti, ma solo una piccola parte è stata letta e capita a fondo. Il [codice ricostruito](../analisi/README.md) non è incluso nella copia pubblica.
-- Le funzioni inserite dal compilatore dentro altre non compaiono come voci separate.
-- Gli indirizzi valgono **solo per la versione 1008241 globale**.
+- **Functions with no known reference:** {it(nor)} have "—" under *Called by*. They may be unused, or called in a way the analysis does not see.
+- **Sizes:** {it(ex)} are exact, from the compiler's tables; {it(nf-ex)} are estimated.
+- **Code not in the total:** the loader ({it(EXTRA['lr'])} functions recognized out of {it(EXTRA['lo'])}) and the audio coprocessor ({it(EXTRA['cop'])}) are in [Auxiliary code](codice-ausiliario.md).
+- **What functions do:** all have a name, a position and links, but only a small part was read and fully understood. The [reconstructed code](../analisi/README.md) is not included in the public copy.
+- Functions the compiler placed inside others are not listed separately.
+- Addresses are valid **only for global version 1008241**.
 ''')

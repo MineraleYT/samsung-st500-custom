@@ -1,27 +1,43 @@
-# Script USB: leggere prima di lanciarli
+# USB scripts: read before running
 
-Provati su **una sola ST500** con firmware 1008241. Quasi nessuno chiede conferma. Vogliono `pyusb` e `libusb`; quelli di emergenza anche [prepara.py](../../strumenti/prepara.py). Vanno lanciati dalla cartella principale. Dove l'uso chiede `UFFICIALE.elf`, è `analisi/strumenti/fw.bin`.
+Tested on **one ST500 only**, with firmware 1008241. Almost none ask for confirmation.
 
-## Scrivono nella memoria permanente
+- They need `pyusb` and `libusb`. The emergency scripts also need [prepara.py](../../strumenti/prepara.py).
+- Run them from the main project folder.
+- Where the usage asks for `UFFICIALE.elf`, use `analisi/strumenti/fw.bin`.
 
-**Un errore può rendere la macchina inutilizzabile.** Se il cavo o la macchina si staccano durante la scrittura, non c'è ripristino automatico: non spegnere.
+## They write to permanent memory
 
-| Script | Cosa scrive |
+**A mistake can make the camera unusable.** If the cable or the camera disconnects during a write, nothing is restored automatically: do not power off.
+
+| Script | What it writes |
 |---|---|
-| `installa_avvio.py --scrivi` | Blocco 0 (tasto di emergenza). `--prova` usa il blocco 600 |
-| `soccorso_blocco0.py --originale` | Blocco 0, solo finché il programma è ancora acceso |
-| `installa_custom.py --installa`, `--togli` | I blocchi del firmware. `--installa` si ferma se manca il tasto di emergenza o se un'immagine non è fra quelle provate (elenco `BUONE` nel file). `--togli` avvisa soltanto, perché serve a recuperare |
-| `prova_scrittura.py`, `ripristino.py` | Blocco 600, se è vuoto. **Senza opzione esplicita**: bastano gli argomenti |
+| `installa_avvio.py --scrivi` | Block 0 (emergency key). `--prova` uses block 600 |
+| `soccorso_blocco0.py --originale` | Block 0, only while the program is still running on the camera |
+| `installa_custom.py --installa`, `--togli` | The firmware blocks. `--installa` stops if the emergency key is missing or the image is not one of the tested ones (list `BUONE` in the file). `--togli` only warns, because it is used for recovery |
+| `prova_scrittura.py`, `ripristino.py` | Block 600, if it is empty. **No explicit option needed**: the arguments are enough |
 
-## Comandano subito la macchina, solo in RAM
+## They control the camera at once, RAM only
 
-- `riavvio_usb.py`: la porta in emergenza.
-- `look70.py`, `menuiso.py`, `manuale.py`, `modi.py`: cambiano la RAM e scattano.
-- `scatto.py`: scatta una foto. `cam.py`: apre l'USB anche solo se importato.
-- `pulita.py`: vuole i file che `look70.py` salva in `originali/`.
+- `riavvio_usb.py`: puts it in emergency mode.
+- `look70.py`, `menuiso.py`, `manuale.py`, `modi.py`: change RAM and shoot.
+- `serie_stili.py`: changes the style and shoots a series.
+- `preset_menu.py`, `carica_stili.py`: write styles to RAM. `preset_menu.py --controlla` only reads.
+- `scatto.py`: takes a photo. `cam.py`: opens USB even if only imported.
+- `pulita.py`: needs the files that `look70.py` saves in `originali/`.
+- `leggi_rom.py`: only reads, but **the first ROM word freezes the camera**. Do not run it again.
 
-## Leggono dati privati
+## They read private data
 
-`leggi_nand.py`, `leggi_avvio.py`, `salva_taratura.py`: le copie contengono numero di serie, taratura o foto interne. **Non pubblicarle.**
+`leggi_nand.py`, `leggi_avvio.py`, `salva_taratura.py`: the copies contain the serial number, calibration or internal photos. **Do not publish them.**
 
-La storia delle prove è in [aggiornamento.md](../aggiornamento.md).
+## Read-only
+
+`leggi_parametri.py`: reads single parameters with commands `f8`, `03` and `0d`. It has no write commands.
+
+- `--list-safe` lists the parameters already read on the camera. `--dry-run` shows the requests without opening USB.
+- Avoid `--allow-unverified`: some reads can have side effects.
+
+Results: [letture-usb.md](../letture-usb.md).
+
+The scripts not listed here are mostly recovery experiments. Read the notes at the top of each file first. The history of the tests is in [aggiornamento.md](../aggiornamento.md).

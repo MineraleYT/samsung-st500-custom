@@ -1,29 +1,29 @@
-# Aggiornamento del firmware
+# Firmware update
 
-[Inizio](README.md)
+[Home](README.md)
 
-## Percorso
+## Path
 
-1. [`MountMedia`](camera/funzioni-03.md) cerca `i:\FWUP.TXT`. Prima riga `upgrade dsp`, `ois`, `tsp` o `fpga`; seconda riga `keep` per non cancellare `FWUP.TXT` dopo l'uso. Le impostazioni vengono comunque azzerate.
-2. [`FirmwareUpgradeStandard`](aggiornamento/funzioni-01.md) prende il primo `.elf` nella cartella principale e ne legge il nome: modello, tipo, versione, variante.
-3. [`FirmwareUpgrade`](aggiornamento/funzioni-01.md) controlla la batteria. Con le varianti complete copia prima la taratura sulla scheda ([`DefectBin_Get`](aggiornamento/funzioni-01.md)).
-4. [`I43_UpgradeFlashFromCard`](piattaforma/funzioni-03.md) → [`AppUpgradeFlashFromCard`](piattaforma/funzioni-04.md) → [`BurnUfcMain`](aggiornamento/funzioni-01.md) → [`DownloadCard`](aggiornamento/funzioni-01.md) → [`BurnNand`](aggiornamento/funzioni-01.md) scrive la memoria e rilegge per confronto.
+1. [`MountMedia`](camera/funzioni-03.md) looks for `i:\FWUP.TXT`. First line `upgrade dsp`, `ois`, `tsp` or `fpga`; second line `keep` to keep the `FWUP.TXT` file after use. The settings are reset anyway.
+2. [`FirmwareUpgradeStandard`](aggiornamento/funzioni-01.md) takes the first `.elf` in the card root and reads its name: model, type, version, variant.
+3. [`FirmwareUpgrade`](aggiornamento/funzioni-01.md) checks the battery. With the full variants it first copies the calibration to the card ([`DefectBin_Get`](aggiornamento/funzioni-01.md)).
+4. [`I43_UpgradeFlashFromCard`](piattaforma/funzioni-03.md) → [`AppUpgradeFlashFromCard`](piattaforma/funzioni-04.md) → [`BurnUfcMain`](aggiornamento/funzioni-01.md) → [`DownloadCard`](aggiornamento/funzioni-01.md) → [`BurnNand`](aggiornamento/funzioni-01.md) writes the memory and reads it back to compare.
 
-## Controlli
+## Checks
 
-| Controllo | Presente |
+| Check | Present |
 |---|---|
-| Nome del modello | Sì |
-| Dimensioni delle partizioni | Sì |
-| Spazio disponibile | Sì |
-| Rilettura dopo la scrittura | Sì |
-| Integrità dei dati prima di cancellare | **No** |
-| Somma di controllo o firma del file | **No**, percorso letto per intero |
+| Model name | Yes |
+| Partition sizes | Yes |
+| Available space | Yes |
+| Reading back after writing | Yes |
+| Data integrity before erasing | **No** |
+| Checksum or signature of the file | **No**, the whole path was read |
 
-La macchina **cancella prima di leggere tutti i dati**: un file troncato o una scheda guasta la possono lasciare senza firmware. L'aggiornamento normale cancella anche le **foto nella memoria interna**; la taratura resta.
+The camera **erases before reading all the data**: a truncated file or a faulty card can leave it without firmware. The normal update also deletes the **photos in the internal memory**; the calibration stays.
 
-Un firmware modificato verrebbe accettato, ma sulle macchine originali il recupero dopo una scrittura sbagliata **non è dimostrato**. Dopo la modifica del blocco 0 è riuscito su una macchina. Esistono indizi di una via USB o scheda nella memoria di avvio del processore: vedi lo [studio](../analisi/studio/aggiornamento.md).
+A modified firmware would be accepted, but on original cameras recovery after a bad write is **not proven**. After block 0 was modified, recovery worked on one camera. There are signs of a USB or card path in the processor's boot ROM: see the [study](../analisi/studio/aggiornamento.md).
 
-## Taratura
+## Calibration
 
-I file `DEFECTIVEPIXEL0.BIN`, `DEFECTIVEPIXEL1.BIN`, `DEFECTIVEPIXVD0.BIN`, `DEFECTIVEPIXVD2.BIN` e `LSCLUT….BIN` sono specifici della singola macchina: pixel difettosi e correzione dell'obiettivo. Se compaiono sulla scheda vanno copiati al sicuro prima di formattarla. Come salvarli: [studio su configurazione e taratura](../analisi/studio/configurazione.md).
+The files `DEFECTIVEPIXEL0.BIN`, `DEFECTIVEPIXEL1.BIN`, `DEFECTIVEPIXVD0.BIN`, `DEFECTIVEPIXVD2.BIN` and `LSCLUT….BIN` belong to one single camera: defective pixels and lens correction. If they appear on the card, copy them to a safe place before formatting it. How to save them: [configuration study](../analisi/studio/configurazione.md#1-saving-the-calibration).

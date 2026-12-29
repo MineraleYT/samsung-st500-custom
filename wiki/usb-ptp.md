@@ -1,33 +1,33 @@
-# USB e PTP
+# USB and PTP
 
-[Inizio](README.md) · [Area USB](usb/README.md)
+[Home](README.md) · [USB area](usb/README.md)
 
-Tabella costruita da `PtpHandlersInit`. Sulla macchina, in modalità PTP, sono annunciati gli stessi codici.
+Table built by `PtpHandlersInit`. In PTP mode the camera announces the same codes.
 
-| Codice | Operazione | Funzione |
+| Code | Operation | Function |
 |---|---|---|
-| `0x1001` | Informazioni sul dispositivo | [`PtpGetDeviceInfoHandler`](usb/funzioni-03.md) |
-| `0x1002` | Apri sessione | [`PtpOpenSessionHandler`](usb/funzioni-03.md) |
-| `0x1003` | Chiudi sessione | [`PtpCloseSessionHandler`](usb/funzioni-03.md) |
-| `0x1004` | Elenco memorie | [`PtpGetStorageIDsHandler`](usb/funzioni-03.md) |
-| `0x1005` | Informazioni memoria | [`PtpGetStorageInfoHandler`](usb/funzioni-03.md) |
-| `0x1006` | Numero di oggetti | [`PtpGetNumObjectsHandler`](usb/funzioni-03.md) |
-| `0x1007` | Elenco oggetti | [`PtpGetObjectHandlesHandler`](usb/funzioni-03.md) |
-| `0x1008` | Informazioni oggetto | [`PtpGetObjectInfoHandler`](usb/funzioni-03.md) |
-| `0x1009` | Scarica oggetto | [`PtpGetObjectHandler`](usb/funzioni-03.md) |
-| `0x100A` | Scarica miniatura | [`PtpGetThumbHandler`](usb/funzioni-03.md) |
-| `0x100B` | Elimina oggetto | [`PtpDeleteObjectHandler`](usb/funzioni-03.md) |
-| `0x100C` | Annuncia invio file | [`PtpSendObjectInfoHandler`](usb/funzioni-03.md) |
-| `0x100D` | Invia file | [`PtpSendObjectHandler`](usb/funzioni-03.md) |
-| `0x100F` | Formatta memoria | [`PtpFormatStoreHandler`](usb/funzioni-03.md) |
-| `0x1012` | Proteggi oggetto | [`PtpSetObjectProtectionHandler`](usb/funzioni-03.md) |
-| `0x101B` | Scarica parte di oggetto | [`PtpGetObjectHandler`](usb/funzioni-03.md) |
-| `0x9005` | Come 0x100C, variante "EK" | [`PtpSendObjectInfoHandler`](usb/funzioni-03.md) |
-| `0x9006` | Come 0x100D, variante "EK" | [`PtpSendObjectHandler`](usb/funzioni-03.md) |
+| `0x1001` | Device information | [`PtpGetDeviceInfoHandler`](usb/funzioni-03.md) |
+| `0x1002` | Open session | [`PtpOpenSessionHandler`](usb/funzioni-03.md) |
+| `0x1003` | Close session | [`PtpCloseSessionHandler`](usb/funzioni-03.md) |
+| `0x1004` | List of memories | [`PtpGetStorageIDsHandler`](usb/funzioni-03.md) |
+| `0x1005` | Memory information | [`PtpGetStorageInfoHandler`](usb/funzioni-03.md) |
+| `0x1006` | Number of objects | [`PtpGetNumObjectsHandler`](usb/funzioni-03.md) |
+| `0x1007` | List of objects | [`PtpGetObjectHandlesHandler`](usb/funzioni-03.md) |
+| `0x1008` | Object information | [`PtpGetObjectInfoHandler`](usb/funzioni-03.md) |
+| `0x1009` | Download object | [`PtpGetObjectHandler`](usb/funzioni-03.md) |
+| `0x100A` | Download thumbnail | [`PtpGetThumbHandler`](usb/funzioni-03.md) |
+| `0x100B` | Delete object | [`PtpDeleteObjectHandler`](usb/funzioni-03.md) |
+| `0x100C` | Announce a file | [`PtpSendObjectInfoHandler`](usb/funzioni-03.md) |
+| `0x100D` | Send a file | [`PtpSendObjectHandler`](usb/funzioni-03.md) |
+| `0x100F` | Format memory | [`PtpFormatStoreHandler`](usb/funzioni-03.md) |
+| `0x1012` | Protect object | [`PtpSetObjectProtectionHandler`](usb/funzioni-03.md) |
+| `0x101B` | Download part of an object | [`PtpGetObjectHandler`](usb/funzioni-03.md) |
+| `0x9005` | Like 0x100C, "EK" variant | [`PtpSendObjectInfoHandler`](usb/funzioni-03.md) |
+| `0x9006` | Like 0x100D, "EK" variant | [`PtpSendObjectHandler`](usb/funzioni-03.md) |
 
-## Cosa significa
+## What it means
 
-- **`0x9005` e `0x9006` non sono comandi segreti di controllo:** puntano alle stesse funzioni dell'invio di un file. `0x9005` controlla in più che il nome non sia vuoto e che il file non esista già.
-- **Lo scatto da computer (`0x100E`) non è nella tabella** e non risulta annunciato dalla macchina.
-- `HcePtpVendorDevicePropHandler`, che servirebbe a proprietà personalizzate, è vuota.
-- `0x1014`–`0x1016` (proprietà) sono annunciati dalla macchina ma non registrati in questa funzione; la macchina dichiara zero proprietà.
+- **`0x9005` and `0x9006` are not hidden control commands:** they point to the same functions that receive a file. `0x9005` also checks that the name is not empty and that the file does not exist yet.
+- **Shooting from the computer (`0x100E`) is not in the table**, and the camera does not announce it.
+- `HcePtpVendorDevicePropHandler`, meant for custom properties, is empty.
+- `0x1014`–`0x1016` (properties) are announced by the camera but not registered in this function; the camera declares zero properties.

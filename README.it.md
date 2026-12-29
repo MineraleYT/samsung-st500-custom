@@ -6,6 +6,8 @@ Firmware modificato e mappa completa del firmware 1008241 della Samsung ST500, u
 
 [English](README.md) | **Italiano**
 
+Tutti gli altri documenti sono in inglese. La versione italiana completa resta nel [tag v1.0](https://github.com/MineraleYT/samsung-st500-custom/tree/v1.0).
+
 ## Cosa aggiunge (versione 1.0)
 
 - **RAW dal menu**: MENU > Fn, in tutti i modi foto (modi verificati nell'emulatore). I file si convertono con [raw_st500.py](analisi/studio/raw_st500.py).
@@ -66,10 +68,8 @@ Per il resto servono:
 | [carica-stili.command](carica-stili.command) | Carica gli stili in RAM su una macchina con firmware Samsung. [Come si usa](analisi/studio/stili-nuovi.md) |
 | [stili-mac](stili-mac) | Gli stessi stili applicati alle foto sul Mac |
 | [preset-st500.md](preset-st500.md) | Regolazioni colore senza modificare il firmware |
-| [azzurri](azzurri) | Tinte piatte su cui misurare il bianco, usate nei preset |
-| [local-research](local-research/README.md) | Prime prove USB in sola lettura |
 
-I documenti citano a volte foto, registri, copie della memoria ed emulatori (`emu_*.py`) che **non sono pubblicati**: alcuni sono privati, altri contengono materiale Samsung.
+Foto, registri, copie della memoria ed emulatori (`emu_*.py`) **non sono pubblicati**: alcuni sono privati, altri contengono materiale Samsung.
 
 ## Note
 

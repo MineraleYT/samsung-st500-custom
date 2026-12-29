@@ -1,134 +1,128 @@
-# Colore, bianco, resa e RAW
+# Color, white balance, look and RAW
 
-Studio statico del firmware ST500 globale 1008241. Le prove successive sono indicate nel testo e in [prove-usb.md](prove-usb.md).
+How the global ST500 firmware 1008241 turns sensor data into a picture.
+Mostly read from the code; tests on the camera are marked as such, see also [prove-usb.md](prove-usb.md).
 
-Ogni affermazione è marcata così:
-- **[V]** visto nel codice o nei dati;
-- **[D]** dedotto;
-- **[?]** non so.
+**[V]** seen in the code or data · **[D]** deduced · **[?]** unknown
 
-Per i punti decisivi (saturazione, scelta della curva, scrittura del RAW) ho controllato anche le istruzioni, non solo il codice ricostruito.
+## Summary
 
-## In breve
+1. Photos use tone curves **0, 3 and 4**. Curves 8, 9 and 10 are only for preview and video.
+2. Saturation scales only Cb and Cr. Level −2 is ×0.69, or ×0.75 with flash or high ISO. A test on photos measured −27%.
+3. Contrast is a lookup table on brightness. Level −2 gives 22→38, 47→73, 200→173; photos measured 38, 73 and 174.
+4. With the flash on, white balance presets and Custom Set are **ignored**.
+5. RAW files have no header: 16 bits per pixel, **big-endian**, about 10 useful bits. [`raw_st500.py`](raw_st500.py) converts them to DNG or TIFF.
+6. The **Retro style with contrast −2** is already close to a '70s look, with no firmware change.
 
-1. Le foto usano le curve di tono **0, 3 e 4**. Le 8, 9 e 10 servono solo ad anteprima e video. La wiki va corretta.
-2. La saturazione moltiplica solo Cb e Cr. A −2 vale 0,69, oppure 0,75 con flash o ISO alti. È coerente con il −27% misurato.
-3. Il contrasto è una tabella sulla luminosità. A −2 dà 22→38, 47→73, 200→173: le misure erano 38, 73 e 174.
-4. Con il flash acceso i preset di bianco e il Custom Set vengono **ignorati** nello scatto.
-5. Il RAW è un file senza intestazione: probabilmente 4032×3024, 12 bit in 16, **big-endian**. [`raw_st500.py`](raw_st500.py) lo converte in DNG o TIFF; è provato solo su dati sintetici.
-6. Lo stile **Retrò con contrasto −2** è già vicino al look anni '70, senza toccare il firmware. Dal codice, il contrasto si può impostare prima e poi scegliere lo stile.
+## 1. From sensor to JPEG
 
-## 1. Dal sensore alla JPEG
+### Raw stage, in memory [V]
 
-### Prima parte: dati grezzi, in memoria [V]
-
-| Passo | Funzione | Cosa fa |
+| Step | Function | What it does |
 |--:|---|---|
-| 1 | `SdiModeStill` | Legge il sensore in 6 campi da 504 righe |
-| 2 | `CaptureSwapBufferEx` | Rimette le righe in ordine |
-| 3 | `HcePreDpcManipulation`, `ApsDefPixFix` (8018fe78) | Corregge i pixel difettosi |
-| 4 | `IPC_VertLineComp` | Corregge le righe verticali |
-| 5 | `AwbDramManipulationCapture` | Calcola il bianco; sceglie matrici, saturazione e rinforzo |
-| 6 | `ASRCaptureDramManipulation` | Antimosso |
-| 7 | `AeDramManipulationCapture` (801cf700) | Carica la **curva di tono** dello scatto |
-| 8 | `IPC_Setting` | Sceglie nitidezza e riduzione rumore; **salva il RAW**, se attivo |
-| 9 | `StillCaptureImageProcess` | Sviluppa l'immagine |
+| 1 | `SdiModeStill` | Reads the sensor in 6 fields of 504 rows |
+| 2 | `CaptureSwapBufferEx` | Puts the rows back in order |
+| 3 | `HcePreDpcManipulation`, `ApsDefPixFix` (8018fe78) | Fixes defective pixels |
+| 4 | `IPC_VertLineComp` | Fixes vertical lines |
+| 5 | `AwbDramManipulationCapture` | Computes white balance; picks matrices, saturation, enhancement |
+| 6 | `ASRCaptureDramManipulation` | Anti-shake filter |
+| 7 | `AeDramManipulationCapture` (801cf700) | Loads the photo **tone curve** |
+| 8 | `IPC_Setting` | Picks sharpness and noise reduction; **saves the RAW** if enabled |
+| 9 | `StillCaptureImageProcess` | Develops the image |
 
-I passi da 2 a 9 sono in `CaptureOnFileCreate`. Quelli da 4 a 8 stanno in `HceCaptureDramManipulation` (806ffc5c).
+Steps 2–9 run in `CaptureOnFileCreate`, steps 4–8 in `HceCaptureDramManipulation` (806ffc5c).
 
-### Seconda parte: sviluppo
+### Development stage
 
-Il codice accende i filtri uno per uno. L'ordine dentro il circuito **non** si legge nel codice: quello qui sotto è dedotto.
+The code switches the filters on one by one. Their order inside the chip is **not** visible in the code; this one is deduced.
 
-| Ordine [D] | Filtro | Numero |
+| Order [D] | Filter | Number |
 |--:|---|---|
-| 1 | Livello del nero | `0x12` |
-| 2 | Pixel, rumore e picchi sui dati grezzi | 1, 2, 3 |
-| 3 | Guadagni del bianco | `0xb` |
-| 4 | Ricostruzione dei colori (demosaico) | 0 |
-| 5 | Matrice del sensore RGB→RGB | `0xe` |
-| 6 | Curva di tono | `0xa` |
-| 7 | Matrice RGB→YCbCr: stile, saturazione, tinta | `0xf` |
-| 8 | Contrasto, sulla sola Y | 9 |
-| 9 | Correzione **oppure** rinforzo dei colori | `0xc` / `0xd` |
-| 10 | Nitidezza | `0x10` |
-| 11 | Picchi, rumore YCbCr, soppressione colore | `0x15`, 200, 202 |
-| 12 | Schiarita delle ombre (ZLight, ACB) | 203 |
-| 13 | Distorsione dell'obiettivo (LDC), passaggio separato | 1001 |
-| 14 | Compressione JPEG | — |
+| 1 | Black level | `0x12` |
+| 2 | Pixels, noise and spikes on raw data | 1, 2, 3 |
+| 3 | White balance gains | `0xb` |
+| 4 | Demosaic | 0 |
+| 5 | Sensor matrix RGB→RGB | `0xe` |
+| 6 | Tone curve | `0xa` |
+| 7 | RGB→YCbCr matrix: style, saturation, tint | `0xf` |
+| 8 | Contrast, on Y only | 9 |
+| 9 | Color correction **or** enhancement | `0xc` / `0xd` |
+| 10 | Sharpness | `0x10` |
+| 11 | Spikes, YCbCr noise, color suppression | `0x15`, 200, 202 |
+| 12 | Shadow lift (ZLight, ACB) | 203 |
+| 13 | Lens distortion correction (LDC), separate pass | 1001 |
+| 14 | JPEG compression | — |
 
-- Il contrasto agisce dopo la curva: le misure sulle foto concordano.
-- La correzione dei bordi scuri (`0x13`) è spenta nello sviluppo della foto (`AwbInitial`) **[V]**. Durante la lettura del sensore si impostano però i parametri della lente (`SensorSetLscFieldParameters`). Probabilmente la correzione avviene lì, quindi anche nel RAW **[D]**.
-- La LDC si usa solo nelle prime tre posizioni di zoom **[V]**.
+- Contrast acts after the curve: photo measurements agree.
+- Lens shading correction (`0x13`) is off at this stage (`AwbInitial`) **[V]**. It is probably applied while reading the sensor (`SensorSetLscFieldParameters`), and so is already in the RAW **[D]**.
+- LDC is used only at the first three zoom positions **[V]**.
 
-Codici del modo: `0x40` anteprima, `0x50` foto, `0x90` riproduzione, `0xb0` video, `0xff` anteprima + foto + video.
+Mode codes: `0x40` preview, `0x50` photo, `0x90` playback, `0xb0` video, `0xff` preview + photo + video.
 
-## 2. Stili
+## 2. Styles
 
-### Nomi
+Names come from `MultiLangaugaeSetEng` (80791f80), texts `0x60`–`0x69` **[V]**. Matching them to numbers 0–9 is deduced from order and behavior.
 
-I testi inglesi in `MultiLangaugaeSetEng` (80791f80), numeri `0x60`–`0x69`, elencano gli stili in quest'ordine **[V]**. L'abbinamento con i numeri 0–9 è dedotto dall'ordine e dal comportamento, che concordano in tutti i casi.
-
-| N. | Testo interno | Menu | Curva foto | Curva anteprima e video | Tinta Cb / Cr | Saturazione | Altro |
+| No. | Internal name | Menu (Italian) | Photo curve | Preview/video curve | Tint Cb / Cr | Saturation | Other |
 |--:|---|---|--:|--:|---|---|---|
 | 0 | Normal | Normale | 0 | 8 | 0 / 0 | menu | |
-| 1 | Soft | Morbido | **3** | 9 | 0 / 0 | −1 | nitidezza dimezzata |
+| 1 | Soft | Morbido | **3** | 9 | 0 / 0 | −1 | half sharpness |
 | 2 | Vivid | Vivace | 0 | 8 | 0 / 0 | +2 | |
-| 3 | Forest | Foresta | **3** | 9 | −3 / −3 | +1 | rinforzo "Forest" |
+| 3 | Forest | Foresta | **3** | 9 | −3 / −3 | +1 | "Forest" enhancement |
 | 4 | **Sepia** | Retrò | **3** | 9 | −9 / +14 | −2 | |
 | 5 | Cool | Freddo | 0 | 8 | +12 / 0 | 0 | |
-| 6 | Calm | Calmo | 0 | 8 | 0 / 0 | −1 | rinforzo "Calm" |
+| 6 | Calm | Calmo | 0 | 8 | 0 / 0 | −1 | "Calm" enhancement |
 | 7 | Black & White | Classico | **4** | 10 | 0 / 0 | — | Cb = Cr = 0 |
-| 8 | Negative | Negativo | 0 | 8 | 0 / 0 | menu | contrasto 5: Y invertita |
-| 9 | Custom RGB | RGB | 0 | 8 | cursori | menu, riportata a 0 | |
+| 8 | Negative | Negativo | 0 | 8 | 0 / 0 | menu | contrast 5: Y inverted |
+| 9 | Custom RGB | RGB | 0 | 8 | sliders | menu, reset to 0 | |
 
-- La curva viene ricaricata **a ogni scatto** da `AeSetGammaCapture` (801bcf64) **[V]**.
-- In Beauty Shot la foto usa le curve 5, 6 o 7, secondo il livello del tono **[V]**.
-- Il "trattamento proprio" di Morbido è la nitidezza dimezzata: `IPC_forPhotoStyler_Soft` (80087f88) è **vuota** **[V]**.
+- `AeSetGammaCapture` (801bcf64) reloads the curve **at every shot** **[V]**.
+- Beauty Shot photos use curves 5, 6 or 7, by tone level **[V]**.
+- `IPC_forPhotoStyler_Soft` (80087f88) is **empty**: the only special treatment of Soft is the halved sharpness **[V]**.
 
-### Regole fra i menu [V]
+### How the menus affect each other [V]
 
-- Scegliere uno stile diverso da 0 riporta la **saturazione** del menu al centro (`UI_Check_Saturation`).
-- Il **contrasto** torna al centro solo con lo stile Negativo (`UI_Check_Contrast`). Con gli altri stili resta quello scelto.
-- `UI_Check_ColorStyle` riporta lo stile a Normale se la saturazione non è al centro.
+- Choosing any style but 0 resets the menu **saturation** (`UI_Check_Saturation`).
+- **Contrast** is reset only by Negative (`UI_Check_Contrast`).
+- `UI_Check_ColorStyle` returns the style to Normal if saturation is not centered.
 
-La macchina blocca la regolazione immagine quando RGB è attivo (osservato dall'utente). Dal codice sembra bastare impostare il contrasto **prima** dello stile **[D]**.
+The camera locks image adjustment while RGB is active. Setting contrast **before** the style seems to be enough **[D]**.
 
-### Saturazione
+### Saturation
 
-`AwbSetColorConvert` (801e3748) moltiplica le righe Cb e Cr. Luminosità e tinta aggiunta non cambiano **[V]**.
+`AwbSetColorConvert` (801e3748) scales the Cb and Cr rows. Brightness and tint do not change **[V]**.
 
-| Livello | Foto normale, anteprima | Flash, ISO alti | Video (stile Normale) |
+| Level | Normal photo, preview | Flash, high ISO | Video (Normal style) |
 |--:|--:|--:|--:|
-| −2 | 22/32 = 0,69 | 24/32 = 0,75 | 1 |
-| −1 | 27/32 = 0,84 | 28/32 = 0,875 | 1 |
+| −2 | 22/32 = 0.69 | 24/32 = 0.75 | 1 |
+| −1 | 27/32 = 0.84 | 28/32 = 0.875 | 1 |
 | 0 | 1 | 1 | 1 |
-| +1 | 37/32 = 1,16 | 36/32 = 1,125 | 1 |
-| +2 | 42/32 = 1,31 | 40/32 = 1,25 | 1 |
+| +1 | 37/32 = 1.16 | 36/32 = 1.125 | 1 |
+| +2 | 42/32 = 1.31 | 40/32 = 1.25 | 1 |
 
-- Esiste un livello −3 (9/32 = 0,28), non raggiungibile da menu o stili.
-- Il fattore fisso 1 vale per la matrice 4, che lo stile Normale usa nel video. Con altri stili il video sembra usare la matrice 0, e quindi la prima colonna **[D]**.
-- Costanti nel codice, foto normale: −2 `801e3948`, −1 `801e3940`, +1 `801e393c`, +2 `801e3934`.
-- Costanti per flash e ISO alti: −2 `801e38d0`, −1 `801e38cc`, +1 `801e38c8`, +2 `801e38c4`.
+- A level −3 exists (9/32 = 0.28) but no menu or style reaches it.
+- Video uses the fixed factor with matrix 4 (Normal style). Other styles seem to use matrix 0, so the first column **[D]**.
+- Constants, normal photo: −2 `801e3948`, −1 `801e3940`, +1 `801e393c`, +2 `801e3934`.
+- Constants, flash and high ISO: −2 `801e38d0`, −1 `801e38cc`, +1 `801e38c8`, +2 `801e38c4`.
 
-### Cosa cambia con ISO e flash
+### ISO and flash
 
-`AwbISOColorReproduction` (801e4ecc) sceglie di nuovo tutto a ogni scatto, tranne che per Classico e Negativo **[V]**.
+`AwbISOColorReproduction` (801e4ecc) chooses again at every shot, except for B&W and Negative **[V]**.
 
-| Sv interno | ISO, circa | Matrice | Rinforzo colori |
+| Internal Sv | ISO, about | Matrix | Color enhancement |
 |---|---|--:|---|
-| < `0x68` | fino a 280 | 0, o 3 con flash | Capture, Forest o Calm |
-| `0x68`–`0x77` | 280–565 | 7 | **spento** |
-| `0x78`–`0x87` | 565–1130 | 8 | **spento** |
-| ≥ `0x88` | oltre 1130 | 9 | **spento** |
+| < `0x68` | up to 280 | 0, or 3 with flash | Capture, Forest or Calm |
+| `0x68`–`0x77` | 280–565 | 7 | **off** |
+| `0x78`–`0x87` | 565–1130 | 8 | **off** |
+| ≥ `0x88` | above 1130 | 9 | **off** |
 
-Correzione (`0xc`) e rinforzo (`0xd`) si escludono a vicenda (`AwbSetChromaCorrectionEnable`, `AwbSetChromaEnhancementEnable`). Quindi **da ISO 400 Foresta e Calmo perdono il loro rinforzo**. La tinta dello stile resta.
+Correction (`0xc`) and enhancement (`0xd`) exclude each other. So **from ISO 400 Forest and Calm lose their enhancement**; the style tint stays.
 
-### Rinforzo dei colori
+### Color enhancement
 
-Ogni voce ha due pendenze, due lati e una forza. Il rinforzo agisce su un settore del piano Cb/Cr (`PathCalcChromaEnhancementValues`).
+Each entry has two slopes, two sides and a strength, and acts on one sector of the Cb/Cr plane (`PathCalcChromaEnhancementValues`). What the strength means in percent is unknown **[?]**.
 
-| Voce | Indirizzo | Pendenze | Lati | Forza |
+| Entry | Address | Slopes | Sides | Strength |
 |---|---|---|---|--:|
 | BlueSky | `801fe9d4` | −10, −512 | 1, 0 | 34 |
 | NaturalGreen | `801fe9dc` | −1, 3000 | 1, 0 | 39 |
@@ -137,13 +131,13 @@ Ogni voce ha due pendenze, due lati e una forza. Il rinforzo agisce su un settor
 | Mpeg (video) | `801fe9f4` | 100, 1000 | 0, 1 | 25 |
 | Preview | `801fe9fc` | 100, 1000 | 0, 1 | 25 |
 | HighISO | `801fea04` | 1, 1000 | 0, 1 | 25 |
-| **Capture** (foto) | `801fea0c` | −60, 3000 | 1, 0 | 35 |
+| **Capture** (photo) | `801fea0c` | −60, 3000 | 1, 0 | 35 |
 
-Anche lo stile Normale ha quindi un rinforzo nelle foto a ISO bassi. BlueSky e NaturalGreen entrano in Smart Auto con cielo o verde, senza flash. Non so tradurre la forza in percentuale **[?]**.
+So even Normal photos are enhanced at low ISO. BlueSky and NaturalGreen are used by Smart Auto for sky and greenery, without flash.
 
-### Matrici
+### Matrices
 
-Matrice del sensore RGB→RGB, divisa per 1024, uguale in tutti i casi **[V]**:
+Sensor matrix RGB→RGB, divided by 1024, the same in every case **[V]**:
 
 ```
 R' = ( 1350 R −  350 G +   24 B) / 1024
@@ -151,35 +145,35 @@ G' = ( −126 R + 1455 G −  305 B) / 1024
 B' = (   83 R −  239 G + 1180 B) / 1024
 ```
 
-| Caso | Indirizzo | Caso | Indirizzo |
+| Case | Address | Case | Address |
 |---|---|---|---|
-| Foto | `801feba8` | ISO 400 | `801feb58` |
-| Anteprima | `801feb94` | ISO 800 | `801feb44` |
+| Photo | `801feba8` | ISO 400 | `801feb58` |
+| Preview | `801feb94` | ISO 800 | `801feb44` |
 | Video | `801feb80` | ISO 1600 | `801feb30` |
 
-Le matrici RGB→YCbCr di tutti i casi a colori hanno gli stessi numeri, tranne il Negativo che inverte i segni. Quelle ISO sono a `801feaa4` (400), `801fea90` (800) e `801fea7c` (1600). Rispetto al JPEG standard i coefficienti di Cb e Cr sono circa 1,25–1,33 volte più alti: la foto "normale" è già più satura **[V]**.
+All color RGB→YCbCr matrices hold the same numbers, except Negative, which flips the signs. The ISO ones are at `801feaa4` (400), `801fea90` (800) and `801fea7c` (1600). Their Cb and Cr coefficients are about 1.25–1.33 times the JPEG standard: a "normal" photo is already more saturated **[V]**.
 
-Se la macchina crede di vedere una cartella colori da laboratorio, passa a matrice e correzione dedicate (`AwbChartDetectAction`, "Fnac"). Accade senza flash, a ISO bassi e con molta luce **[V]**.
+If the camera believes it sees a lab color chart (no flash, low ISO, bright light), it uses a dedicated matrix and correction (`AwbChartDetectAction`, "Fnac") **[V]**.
 
-### Effetti e scene [V]
+### Effects and scenes [V]
 
-| Caso | Effetto | Tinta Cb / Cr |
+| Case | Effect | Tint Cb / Cr |
 |---|---|---|
-| Scena Tramonto | 9 | −23 / +20 |
-| Scena Alba | 10 | +10 / −5 |
-| Riproduzione: Foresta, Retrò, Freddo | — | come nello scatto |
-| Riproduzione: Calmo | — | +1 / −1 |
-| Riproduzione: "Elegant" | — | −12 / +20 |
+| Sunset scene | 9 | −23 / +20 |
+| Dawn scene | 10 | +10 / −5 |
+| Playback: Forest, Retro, Cool | — | same as when shooting |
+| Playback: Calm | — | +1 / −1 |
+| Playback: "Elegant" | — | −12 / +20 |
 
-Le scene sono in `AwbStart` → `AwbSceneEffect`; la riproduzione è in `ImageAdjust_ColorTable` (8075553c) e `ImageAdjust_Elegant`. In riproduzione la saturazione è più forte: 0,62, 0,81, 1, 1,25 e 1,5.
+Scenes: `AwbStart` → `AwbSceneEffect`. Playback: `ImageAdjust_ColorTable` (8075553c) and `ImageAdjust_Elegant`, with stronger saturation steps: 0.62, 0.81, 1, 1.25, 1.5.
 
-## 3. Curve, contrasto, nitidezza, rumore
+## 3. Curves, contrast, sharpness, noise
 
-### Curve
+### Curves
 
-`ulCapGamma`, `801d6b04`, 14 curve da `0x400` byte. Ingresso e uscita 0–4095.
+`ulCapGamma`, `801d6b04`: 14 curves of `0x400` bytes. Input and output 0–4095.
 
-| Ingresso | Curva 0 | Curva 3 | Curva 4 | Curva 8 | Curva 9 | Curva 10 |
+| Input | Curve 0 | Curve 3 | Curve 4 | Curve 8 | Curve 9 | Curve 10 |
 |--:|--:|--:|--:|--:|--:|--:|
 | 16 | 14 | 27 | 16 | 3 | 0 | 0 |
 | 32 | 94 | 100 | 61 | 41 | 38 | 23 |
@@ -192,16 +186,16 @@ Le scene sono in `AwbStart` → `AwbSceneEffect`; la riproduzione è in `ImageAd
 | 3072 | 3939 | 4016 | 4048 | 3916 | 3999 | 4048 |
 | 4095 | 4095 | 4082 | 4080 | 4095 | 4095 | 4095 |
 
-- Indirizzi: curva 0 `801d6b04`, 3 `801d7704`, 4 `801d7b04`, 8 `801d8b04`, 9 `801d8f04`, 10 `801d9304`.
-- La curva 3 schiarisce toni medi e luci: il grigio 18% passa, nel calcolo, da 148 a 172. **Retrò è quindi più chiaro e contrastato**, non sbiadito.
-- Pendenza di ogni parola = arrotonda((y[x+passo−1] − y[x]) × 256 / (passo−1)). La regola è coerente con i valori originali controllati.
-- Anteprima e video hanno anche una curva precedente (`ulPreGamma` `801d43dc`, `ulLinPreGamma` `801d38b4`). Probabilmente è per questo che le loro curve sono diverse **[D]**.
+- Addresses: 0 `801d6b04`, 3 `801d7704`, 4 `801d7b04`, 8 `801d8b04`, 9 `801d8f04`, 10 `801d9304`.
+- Curve 3 brightens midtones and highlights: 18% gray goes from 148 to 172 (calculated). **Retro is brighter and more contrasty**, not faded.
+- Slope in each word = round((y[x+step−1] − y[x]) × 256 / (step−1)). It matches the original values checked.
+- Preview and video also have an earlier curve (`ulPreGamma` `801d43dc`, `ulLinPreGamma` `801d38b4`), probably why theirs differ **[D]**.
 
-### Contrasto
+### Contrast
 
-`AeSetLumaCorrection` (801beb7c), tabella `ulLC` `801d4f04`, 7 livelli da `0x400` byte **[V]**. Valori a 8 bit:
+`AeSetLumaCorrection` (801beb7c), table `ulLC` `801d4f04`, 7 levels of `0x400` bytes **[V]**. 8-bit values:
 
-| Y in ingresso | −2 | −1 | 0 | +1 | +2 |
+| Input Y | −2 | −1 | 0 | +1 | +2 |
 |--:|--:|--:|--:|--:|--:|
 | 8 | 14 | 11 | 8 | 5 | 3 |
 | 22 | 38 | 30 | 22 | 13 | 9 |
@@ -213,254 +207,231 @@ Le scene sono in `AwbStart` → `AwbSceneEffect`; la riproduzione è in `ImageAd
 | 224 | 201 | 210 | 224 | 234 | 242 |
 | 255 | 255 | 255 | 255 | 255 | 255 |
 
-Il livello 5 inverte la luminosità e serve al Negativo. Il livello 6 è intermedio e non ho trovato chi lo usi.
+Level 5 inverts brightness, for Negative. No user of level 6 was found.
 
-### Nitidezza
+### Sharpness
 
-`ucIndexEdgeSharpness`, `8008c330` **[V]**:
+`ucIndexEdgeSharpness`, `8008c330` **[V]**. Saving at a smaller size changes it too.
 
 | Menu | −2 | −1 | 0 | +1 | +2 |
 |---|--:|--:|--:|--:|--:|
-| Tutti gli stili tranne Morbido | 4 | 6 | 8 | 10 | 12 |
-| Morbido | 2 | 3 | 4 | 5 | 6 |
+| All styles but Soft | 4 | 6 | 8 | 10 | 12 |
+| Soft | 2 | 3 | 4 | 5 | 6 |
 
-L'intensità cambia anche se la foto viene salvata a dimensione ridotta.
+### Noise reduction
 
-### Riduzione rumore
+ISO index = (Sv × 3 − 184) / 16. The numbers select a parameter group; higher should mean stronger **[D]**.
 
-Indice ISO = (Sv × 3 − 184) / 16: 3 = ISO 100, 6 = 200, 9 = 400, 12 = 800, 15 = 1600, 18 = 3200. I numeri scelgono un gruppo di parametri; più alto dovrebbe voler dire più forte **[D]**.
-
-| Tabella | 100 | 200 | 400 | 800 | 1600 | 3200 |
+| Table | 100 | 200 | 400 | 800 | 1600 | 3200 |
 |---|--:|--:|--:|--:|--:|--:|
-| Rumore grezzo (`Bnf`) | 4 | 5 | 6 | 7 | 8 | 9 |
-| Rumore di luminosità (`Ylpf`) | 3 | 4 | 5 | 6 | 7 | 8 |
-| Rumore di colore (`Clpf`) | 3 | 4 | 4 | 5 | 6 | 8 |
-| Picchi sui dati grezzi | 2 | 3 | 5 | 6 | 7 | 8 |
-| Soppressione del colore | 0 | 0 | 0 | 2 | 2 | 5 |
+| Raw noise (`Bnf`) | 4 | 5 | 6 | 7 | 8 | 9 |
+| Luma noise (`Ylpf`) | 3 | 4 | 5 | 6 | 7 | 8 |
+| Color noise (`Clpf`) | 3 | 4 | 4 | 5 | 6 | 8 |
+| Spikes on raw data | 2 | 3 | 5 | 6 | 7 | 8 |
+| Color suppression | 0 | 0 | 0 | 2 | 2 | 5 |
 
-La riduzione sembra attiva **anche a ISO 100**. Non ho trovato una voce di menu per spegnerla.
+It seems active **even at ISO 100**, and no menu item turns it off.
 
-### Qualità JPEG
+### JPEG quality
 
-`SetCompression` usa la tabella `wCompRatio.1` (`809a2318`: 0, 8, 13), poi `sCmpFormat` (`800fa8b0`) **[V]**.
+`SetCompression` uses `wCompRatio.1` (`809a2318`: 0, 8, 13), then `sCmpFormat` (`800fa8b0`) **[V]**.
 
-| Menu [D] | Indice | Compressione |
+| Menu [D] | Index | Compression |
 |---|--:|--:|
 | Super Fine | 0 | 1:4 |
 | Fine | 8 | 1:8 |
 | Normal | 13 | 1:12 |
 
-Il rapporto è calcolato sulla foto YCbCr non compressa. A 4000×3000 sono circa 6, 3 e 2 MB in formato 4:2:2, oppure 4,5, 2,25 e 1,5 MB in 4:2:0. Non so quale dei due sia attivo **[?]**. Per il ritocco conviene Super Fine.
+At 4000×3000 that is about 6, 3 and 2 MB in 4:2:2, or 4.5, 2.25 and 1.5 MB in 4:2:0. Which one is used is unknown **[?]**. Use Super Fine for editing.
 
-## 4. Bilanciamento del bianco
+## 4. White balance
 
-Nelle tabelle qui sotto 256 vale 1,0. Il guadagno del verde è fisso a 1,0.
+Below, 256 means 1.0. The green gain is always 1.0.
 
-### Preset
+### Presets
 
-`AwbManualWB` (801e6d00) moltiplica la base "sole" della singola macchina per due numeri fissi **[V]**.
+`AwbManualWB` (801e6d00) multiplies this camera's own "sun" base by two fixed numbers **[V]**.
 
-| Menu | R | B | Indirizzi R / B |
+| Menu | R | B | R / B addresses |
 |---|--:|--:|---|
-| Luce diurna | 257 | 253 | `801e8610` / `801e860c` |
-| Nuvoloso | 320 | 228 | `801e8608` / `801e8604` |
-| Fluorescente H | 280 | 280 | `801e8600` / `801e85fc` |
-| Fluorescente L | 213 | 381 | `801e85f8` / `801e85f4` |
-| Tungsteno | 156 | 506 | `801e85f0` / `801e85ec` |
+| Daylight | 257 | 253 | `801e8610` / `801e860c` |
+| Cloudy | 320 | 228 | `801e8608` / `801e8604` |
+| Fluorescent H | 280 | 280 | `801e8600` / `801e85fc` |
+| Fluorescent L | 213 | 381 | `801e85f8` / `801e85f4` |
+| Tungsten | 156 | 506 | `801e85f0` / `801e85ec` |
 
-La base deriva dalla taratura del flash fatta in fabbrica **[V]**:
+The base comes from the factory flash calibration **[V]**. Values outside these limits are clamped:
 
-| | Misura del flash | Base "sole" per la foto |
+| | Flash reading | "Sun" base for photos |
 |---|---|---|
-| R | da 440 a 660 | da 350 a 521 |
-| B | da 310 a 466 | da 375 a 571 |
+| R | 440 to 660 | 350 to 521 |
+| B | 310 to 466 | 375 to 571 |
 
-- Fuori da questi limiti si usa il valore estremo.
-- Senza taratura valida (voce `0x2d0` diversa da `0x77`) il firmware usa R 415 e B 481. La base diventa 350 e 571.
-- In quel caso Nuvoloso vale R 1,71 e B 1,99, contro 1,37 e 2,20 della luce diurna. È la spinta calda più forte fra i preset.
-- La macchina dell'utente ha quasi certamente valori propri **[D]**.
+- Without valid calibration (entry `0x2d0` not `0x77`) the firmware uses R 415 and B 481, so the base is 350 and 571.
+- In that case Cloudy is R 1.71, B 1.99, against 1.37 and 2.20 for Daylight: the warmest preset.
 
 ### Custom Set [V]
 
-Voci di configurazione: `0xaf` e `0xb1` per l'anteprima (R, B), `0xb3` e `0xb5` per la foto. Limiti: da 100 a 1100, e 1120 per il B della foto. Predefiniti: R 480, B 380.
+Configuration entries `0xaf` and `0xb1` for preview (R, B), `0xb3` and `0xb5` for photos. Limits 100–1100, 1120 for photo B. Defaults: R 480, B 380.
 
-### Automatico [V]
+### Automatic [V]
 
-`AwbMainCapture` (801e7cd8), passi principali:
+`AwbMainCapture` (801e7cd8):
 
-1. divide il sensore in **17 × 13 zone** (`AwbMakePatchCapture`);
-2. scarta le zone poco adatte e assegna le altre a 7 fasce di tipo di luce (`awbLightDegreeRangeCapture`);
-3. calcola la media pesata e la limita (R 250–650, B 200–1350);
-4. la mescola con la luce diurna secondo la quantità di luce;
-5. applica casi speciali: fluorescente, scene marroni, luci miste, ISO alti;
-6. limita il risultato finale: **R 150–600, B 256–1500** (`AwbGainLimitCapture`).
+1. splits the sensor into **17 × 13 zones** (`AwbMakePatchCapture`);
+2. drops unsuitable zones and sorts the others into 7 kinds of light (`awbLightDegreeRangeCapture`);
+3. takes the weighted average and limits it (R 250–650, B 200–1350);
+4. blends it with daylight according to brightness;
+5. handles special cases: fluorescent, brown scenes, mixed light, high ISO;
+6. limits the result to **R 150–600, B 256–1500** (`AwbGainLimitCapture`).
 
-In raffica e in AEB resta il valore del primo scatto. L'anteprima si avvicina al nuovo valore in 3 passi.
+Bursts and AEB keep the first shot's value. The preview moves to a new value in 3 steps.
 
-### Con il flash [V]
+### With flash [V]
 
-Se il flash è acceso, `AwbMainCapture` usa sempre il calcolo automatico, poi `FlashGainMixingForCapture`. Questa mescola il risultato con la base "sole", secondo ISO, luce, zoom e fuoco. **Preset e Custom Set non vengono usati.** Spiega le prove dell'utente (scatti 3298 e 3299).
+When the flash fires, `AwbMainCapture` always uses the automatic result, then `FlashGainMixingForCapture` blends it with the "sun" base according to ISO, light, zoom and focus. **Presets and Custom Set are not used**, as test photos confirmed.
 
-La tinta dello stile e i cursori RGB agiscono dopo, quindi funzionano anche con il flash.
+Style tint and RGB sliders act later, so they still work with flash.
 
 ## 5. RAW
 
-### Prova sulla macchina (28 dicembre 2026)
+### Results on the camera (28 December 2026)
 
-Sette scatti con `ipc_d`: sette RAW e sette JPEG. File in `local-research/raw-2026-12-28/`. Questi risultati prevalgono sulle deduzioni che seguono.
+Seven shots with `ipc_d` gave seven RAW and seven JPEG files.
 
-| JPEG scelta | RAW | Byte |
+| JPEG size | RAW size | Bytes |
 |---|---|--:|
-| 3840 × 2160 | 3664 × 2304 | 16.884.112 |
-| 4000 × 3000 | 3680 × 2856 | 21.020.560 |
+| 3840 × 2160 | 3664 × 2304 | 16,884,112 |
+| 4000 × 3000 | 3680 × 2856 | 21,020,560 |
 
-- **Dimensioni:** non sono i 4032 × 3024 dedotti da `SdiInit`. In queste prove entrambe le JPEG hanno più pixel in larghezza del RAW, quindi sono ingrandite. Motivo del ritaglio non noto; effetto di zoom e altri modi non provato.
-- **Colori:** ordine RGGB (`01 04 10 40`) in tutti i file.
-- **Bit:** i valori vanno quasi sempre di 4 in 4, circa 1.000 livelli: **circa 10 bit effettivi** in un contenitore da 12.
-- **Nero:** con obiettivo coperto (RAW_0023, ISO 400, 1 s) mediana 0 e media 5 su 4095, uguale nei quattro canali; circa il 55% dei pixel è a 0. Il nero è quindi già sottratto e tagliato a zero: `--nero 0` è corretto.
-- **Convertitore:** `info`, `dng` e `tiff` funzionano su file veri; `info` anche su una JPEG originale. Il DNG aperto da macOS ha colori meno fedeli del TIFF.
+- **Size:** both JPEGs are wider than the RAW, so they are upscaled. The code (`SdiInit`, 80153a58) sets the sensor to 4032 × 3024; the reason for the crop is unknown. Zoom and other modes were not tested.
+- **Color order:** RGGB (`01 04 10 40`) in every file.
+- **Depth:** values move almost always in steps of 4, about 1,000 levels: **about 10 real bits** in a 12-bit container.
+- **Black:** with the lens covered (ISO 400, 1 s) the median is 0 and the mean 5 of 4095, equal in all four channels. Black is already subtracted, so `--nero 0` is right.
+- **Converter:** `info`, `dng` and `tiff` work on real files. The DNG opened in macOS has less faithful colors than the TIFF.
 
-### Attivazione
+### Enabling it
 
-- File `ipc_d` nella radice della scheda, contenuto esatto `save raw mode`: 13 byte, **senza a capo** **[V]**.
-- Viene letto **una volta sola**, all'inizio dell'anteprima, da `IPC_SetDebugMode` (80200c0c). La scheda con il file va quindi inserita **prima** di accendere **[V]**.
-- Oltre 32 byte, o con un testo sconosciuto, il RAW non si attiva. Il testo `load raw mode` avvia invece un'altra funzione: non usarlo.
-- A ogni foto si salvano il RAW e la JPEG normale **[V]**.
+Custom firmware 1.0 has a RAW menu entry. The original way:
 
-### Il file
+- A file named `ipc_d` in the card root containing exactly `save raw mode`: 13 bytes, **no newline** **[V]**.
+- `IPC_SetDebugMode` (80200c0c) reads it **once**, when the preview starts. Insert the card **before** switching on **[V]**.
+- More than 32 bytes or unknown text: RAW stays off. The text `load raw mode` starts a different function: do not use it.
+- Each photo saves both RAW and normal JPEG **[V]**.
 
-`IPC_RawSave` (802042c8) scrive `DCIM\<cartella>\RAW_nnnn.srw`, con lo stesso numero della JPEG in arrivo.
+### File format
 
-| Parte | Contenuto |
+`IPC_RawSave` (802042c8) writes `DCIM\<folder>\RAW_nnnn.srw`, with the number of the coming JPEG.
+
+| Part | Content |
 |---|---|
-| Inizio | Pixel riga per riga, senza intestazione |
-| Ogni pixel | 16 bit **big-endian**, 12 bit utili **in alto** [V] |
-| Ultimi 400 byte | Blocco `IPCD` |
+| Start | Pixels row by row, no header |
+| Each pixel | 16 bits **big-endian**, the 12 useful bits **at the top** [V] |
+| Last 400 bytes | `IPCD` block |
 
-- Il valore 0–4095 si ottiene scambiando i due byte e dividendo per 16. Lo fanno `AwbGetJustOnePatchCaptureDefault` (801e7e44) e `IPC_VertLineComp` **[V]**.
-- Il driver del sensore imposta **4032 × 3024** (`SdiInit`, 80153a58) **[V]**. Il file dovrebbe quindi essere di 24.385.936 byte **[D]**: **smentito dalla prova**, vedi sopra.
-- Il RAW contiene già la correzione di pixel difettosi e righe. Non contiene bianco, matrici, curve, nitidezza, correzione della distorsione.
-- Con ISO oltre 400 circa può contenere anche un filtro dell'antimosso (`AD_SWDIS_Main`), secondo [esposizione.md](esposizione.md).
+- For the 0–4095 value, swap the two bytes and divide by 16 **[V]**.
+- Defective pixels and lines are already fixed. White balance, matrices, curves, sharpness and distortion are not applied.
+- Above about ISO 400 it may include an anti-shake filter (`AD_SWDIS_Main`), see [esposizione.md](esposizione.md).
 
-### Ordine dei colori
+Four bytes in `IPCD` describe the 2×2 color square: `01` red, `04` green on the red row, `10` green on the blue row, `40` blue.
 
-Quattro byte nel blocco `IPCD` descrivono il quadrato 2×2. Codici: `01` rosso, `04` verde sulla riga del rosso, `10` verde sulla riga del blu, `40` blu. L'ho ricavato dalla misura del bianco, che parte sempre dal pixel `04`: a destra legge il rosso, sotto il blu.
-
-| Fase | Byte | Ordine |
+| Phase | Bytes | Order |
 |--:|---|---|
 | 0 | `01 04 10 40` | RGGB |
 | 1 | `10 40 01 04` | GBRG |
 | 4 | `04 01 40 10` | GRBG |
 | 5 | `40 10 04 01` | BGGR |
 
-Sulla ST500 è RGGB in tutti i file provati; il convertitore lo legge dal file.
+### `IPCD` block (little-endian) [V]
 
-### Blocco IPCD (little-endian) [V]
-
-| Posizione | Contenuto |
+| Offset | Content |
 |---|---|
-| `0x00` | Testo `IPCD` |
-| `0x04` | u32: 6, probabilmente la versione |
-| `0x08` | u32: 400, lunghezza |
-| `0x0c`, `0x0e` | u16: larghezza, altezza |
-| `0x10` | 4 byte: ordine dei colori |
-| `0x14`–`0x17` | 0, 12 bit utili, 16 bit occupati, 4 |
-| `0x18` | Versioni del processore e del software |
-| `0x4e` | Testo `COLUMBUSIE` |
-| `0x60` | 4 × u16: guadagni del bianco R, G, B, G (4096 = 1,0) |
-| `0x68` | Dati di scatto, `0x98` byte |
-| `0x100` | 12 × u32: indici di nitidezza e rumore |
-| `0x130`–`0x18f` | Non scritti da questa funzione |
+| `0x00` | Text `IPCD` |
+| `0x04` | u32: 6, probably the version |
+| `0x08` | u32: 400, length |
+| `0x0c`, `0x0e` | u16: width, height |
+| `0x10` | 4 bytes: color order |
+| `0x14`–`0x17` | 0, 12 useful bits, 16 stored bits, 4 |
+| `0x18` | Processor and software versions |
+| `0x4e` | Text `COLUMBUSIE` |
+| `0x60` | 4 × u16: white balance gains R, G, B, G (4096 = 1.0) |
+| `0x68` | Shooting data, `0x98` bytes |
+| `0x100` | 12 × u32: sharpness and noise indexes |
+| `0x130`–`0x18f` | Not written by this function |
 
-Nei dati di scatto, a partire da `0x68`:
+Shooting data, from `0x68`:
 
-| Posizione | Contenuto |
+| Offset | Content |
 |---|---|
-| +`04`, +`08` | Modo, scena |
-| +`0c`, +`10`, +`14` | Contrasto, saturazione, nitidezza |
-| +`18`, +`1a`, +`1c`, +`1e` | s16: Sv, Tv, Av, Lv in sedicesimi di stop |
-| +`20`, +`22`, +`24` | Riduzione, zoom, zoom digitale |
+| +`04`, +`08` | Mode, scene |
+| +`0c`, +`10`, +`14` | Contrast, saturation, sharpness |
+| +`18`, +`1a`, +`1c`, +`1e` | s16: Sv, Tv, Av, Lv in 1/16 stop |
+| +`20`, +`22`, +`24` | Downscale, zoom, digital zoom |
 | +`29` | Flash |
-| +`2c`, +`30` | Stile (numerazione interna diversa dal menu), effetto |
-| +`3c`, +`3e` | Schiarita ombre, bassa e alta |
+| +`2c`, +`30` | Style (internal numbering differs from the menu), effect |
+| +`3c`, +`3e` | Shadow lift, low and high |
 
-Lo stesso blocco viene copiato nel MakerNote EXIF delle **JPEG normali** (`Write_MakerNote`) **[V]**. Si dovrebbero quindi conoscere dimensioni, ordine dei colori e guadagni **senza attivare il RAW** **[D]**.
+The same block is copied into the EXIF MakerNote of **normal JPEGs** (`Write_MakerNote`) **[V]**, so `info` works on them too. Edited copies may lose it.
 
-### Il convertitore
+### The converter
 
 ```
-python3 raw_st500.py info  SAM_3300.JPG     legge il blocco IPCD, anche da una JPEG originale
-python3 raw_st500.py dng   RAW_0001.srw     DNG, solo Python standard
-python3 raw_st500.py tiff  RAW_0001.srw     TIFF 16 bit, serve numpy
-python3 raw_st500.py tiff  RAW_0001.srw --tono anni70 -o prova.tif
-python3 raw_st500.py prova                  controllo interno, serve numpy
+python3 raw_st500.py info  SAM_3300.JPG     read the IPCD block, also from an original JPEG
+python3 raw_st500.py dng   RAW_0001.srw     DNG, standard Python only
+python3 raw_st500.py tiff  RAW_0001.srw     16-bit TIFF, needs numpy
+python3 raw_st500.py tiff  RAW_0001.srw --tono anni70 -o test.tif
+python3 raw_st500.py prova                  self-test, needs numpy
 ```
 
-Provato così:
-- quattro ordini dei colori, bianco, matrice, copia esatta dei pixel nel DNG e rifiuto di un file troncato;
-- un'immagine sintetica 4032×3024: DNG e TIFF passano il controllo di `exiftool`; macOS apre il DNG con colori plausibili.
+Limits: DNG colors rely on the firmware matrix and on the guess that the camera works in sRGB. The TIFF does no noise reduction or distortion correction. The `macchina` tone uses curve 0 and the firmware matrices, without enhancement, sharpness or ZLight.
 
-**Provato su file veri il 28 dicembre 2026** (vedi inizio sezione). Limiti:
-- `risultato-anni70.jpg` non contiene il blocco `IPCD`;
-- i colori del DNG usano la matrice del firmware e la supposizione che la macchina lavori in sRGB;
-- il TIFF non riduce il rumore e non corregge la distorsione;
-- il tono `macchina` usa curva 0 e matrici del firmware, ma non rinforzo, nitidezza e ZLight.
+## 6. A '70s look
 
-## 6. Proposta: look anni '70
+### With the menus only
 
-Solo una proposta: **nessun firmware è stato modificato**.
+Contrast survives a style change, so two combinations are possible, also with flash:
 
-### Passo 0: senza modifiche
-
-Dal codice, il contrasto resta quando si sceglie uno stile. Due combinazioni da provare, anche con il flash:
-
-| Prova | Tinta Cb / Cr | Saturazione | Contrasto | Curva |
+| Test | Tint Cb / Cr | Saturation | Contrast | Curve |
 |---|---|---|---|--:|
-| **A.** NOR → contrasto −2 → **Retrò** | −9 / +14 | 0,69 (flash 0,75) | −2 | 3, più chiara |
-| **B.** NOR → contrasto −2 → **RGB** R +4, G 0, B −4 | −11 / +9 | 1 | −2 | 0 |
+| **A.** Normal → contrast −2 → **Retro** | −9 / +14 | 0.69 (flash 0.75) | −2 | 3, brighter |
+| **B.** Normal → contrast −2 → **RGB** R +4, G 0, B −4 | −11 / +9 | 1 | −2 | 0 |
 
-La A dovrebbe dare quasi tutto il look in un solo scatto, con una tinta più rossa. Se viene chiara, abbassare l'esposizione di 1/3–2/3 di stop.
+A should give most of the look in one shot, with a redder tint. If too bright, lower exposure by 1/3–2/3 stop.
 
-### Passo 1: valori su misura per lo stile Retrò
+### With changed values in the Retro style
 
-Lo stile 4 ha già saturazione −2. Bastano la tinta e la curva.
+This was the original design; for what was then built and tested see [stili-nuovi.md](stili-nuovi.md) and [firmware-custom](../../firmware-custom/README.md).
 
-| Cosa | Indirizzo | Ora | Proposta |
+| What | Address | Original | Proposed |
 |---|---|---|---|
-| Tinta (Cb, Cr) | `801fea4c`, 4 byte | −9, +14 = `000efff7` | **−11, +9 = `0009fff5`** |
-| Curva foto 3 | `801d7704`–`801d7b03` | curva 3 | tabella "foto" sotto |
-| Curva anteprima e video 9 | `801d8f04`–`801d9303` | curva 9 | tabella "anteprima" sotto |
-| Saturazione | — | 0,69 / 0,75 | invariata |
-| Contrasto | menu | — | **0**: è già nella curva |
+| Tint (Cb, Cr) | `801fea4c`, 4 bytes | −9, +14 = `000efff7` | **−11, +9 = `0009fff5`** |
+| Photo curve 3 | `801d7704`–`801d7b03` | curve 3 | "photo" table below |
+| Preview/video curve 9 | `801d8f04`–`801d9303` | curve 9 | "preview" table below |
+| Saturation | — | 0.69 / 0.75 | unchanged |
+| Contrast | menu | — | **0**: already in the curve |
 
-Attenzione: le curve 3 e 9 servono anche a **Morbido** e **Foresta**, che cambierebbero.
+Curves 3 and 9 are shared with **Soft** and **Forest**, which would change too.
 
-### Come è fatta la curva
+The new curve starts from curve 0, adds 35% of the softness of contrast −2, then puts black at 10 and white at 245 of 255. The preview one does the same to curve 8.
 
-Parte dalla curva 0 e aggiunge il 35% della morbidezza del contrasto −2. Poi porta il nero a 10 e il bianco a 245, su 255. Quella dell'anteprima applica la stessa trasformazione alla curva 8.
-
-| Ingresso | 0 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 3072 | 4095 |
+| Input | 0 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 3072 | 4095 |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Curva 0 | 0 | 94 | 296 | 648 | 1202 | 1955 | 2770 | 3600 | 3939 | 4095 |
-| **Foto '70** | 161 | 270 | 505 | 898 | 1412 | 1984 | 2590 | 3359 | 3750 | 3934 |
-| **Anteprima '70** | 161 | 208 | 375 | 699 | 1144 | 1715 | 2308 | 3167 | 3722 | 3934 |
+| Curve 0 | 0 | 94 | 296 | 648 | 1202 | 1955 | 2770 | 3600 | 3939 | 4095 |
+| **'70s photo** | 161 | 270 | 505 | 898 | 1412 | 1984 | 2590 | 3359 | 3750 | 3934 |
+| **'70s preview** | 161 | 208 | 375 | 699 | 1144 | 1715 | 2308 | 3167 | 3722 | 3934 |
 
-Risultato **simulato** al computer, senza rinforzo colori né ZLight (valori RGB):
+**Simulated** result, without color enhancement or ZLight (RGB). "Menu preset" is contrast and saturation −2 with tint (−11, +9):
 
-| Soggetto | Foto normale | Preset dell'utente | Proposta |
+| Subject | Normal photo | Menu preset | Proposed |
 |---|---|---|---|
-| Nero | 0, 0, 0 | 13, 0, 0 | 23, 7, 0 |
-| Grigio 18% | 148, 148, 148 | 149, 133, 117 | 155, 139, 123 |
-| Bianco | 254, 254, 254 | 255, 251, 235 | 255, 241, 225 |
-| Pelle | 239, 172, 139 | 209, 148, 109 | 221, 162, 128 |
-| Verde | 15, 200, 8 | 64, 177, 27 | 76, 162, 38 |
-| Cielo | 120, 178, 243 | 127, 151, 179 | 146, 160, 186 |
+| Black | 0, 0, 0 | 13, 0, 0 | 23, 7, 0 |
+| 18% gray | 148, 148, 148 | 149, 133, 117 | 155, 139, 123 |
+| White | 254, 254, 254 | 255, 251, 235 | 255, 241, 225 |
+| Skin | 239, 172, 139 | 209, 148, 109 | 221, 162, 128 |
+| Green | 15, 200, 8 | 64, 177, 27 | 76, 162, 38 |
+| Sky | 120, 178, 243 | 127, 151, 179 | 146, 160, 186 |
 
-"Preset dell'utente" qui significa contrasto e saturazione −2, più tinta (−11, +9).
-
-### Matrice facoltativa
-
-Per avere verdi un po' più gialli e blu meno puri:
+An optional matrix gives yellower greens and less pure blues. Not recommended as a first step: it affects every style and must be copied to each ISO case (`801feba8`, `801feb58`, `801feb44`, `801feb30`). Rows add up to 1024, so grays stay neutral.
 
 ```
 1287  −244   −19
@@ -468,19 +439,15 @@ Per avere verdi un po' più gialli e blu meno puri:
   62   −70  1032
 ```
 
-Ogni riga somma 1024, quindi i grigi non cambiano. **La sconsiglio come primo passo**: vale per tutti gli stili e andrebbe copiata in ogni caso ISO (`801feba8`, `801feb58`, `801feb44`, `801feb30`).
+Photos reread curve, matrix and tint **at every shot** **[V]**, so changes in RAM are enough. The preview updates when the style is chosen again **[D]**. RAM changes vanish at power off.
 
-### Quando avrebbero effetto
+### Full tables
 
-- Le foto rileggono curva, matrice e tinta **a ogni scatto** **[V]**: basterebbe cambiarle in RAM.
-- L'anteprima si aggiorna quando si sceglie di nuovo lo stile **[D]**.
-- In RAM le modifiche spariscono allo spegnimento. Il canale USB è stato provato: vedi [prove-usb.md](prove-usb.md).
+Proposed curves, calculated by the author: 256 32-bit words each, in firmware order. On the left, the byte offset from the start of the curve. Decoding them back gives an error of at most 1 in 4095.
 
-### Tabelle complete
+These tables are read by `preset_menu.py` and `look70.py`: do not change their titles or layout.
 
-Curve proposte, calcolate dall'autore. 256 parole da 32 bit per curva, nell'ordine del firmware. A sinistra la distanza in byte dall'inizio della curva. Le ho ricontrollate decodificandole: errore massimo 1 su 4095.
-
-Foto: da `801d7704`
+Photo: from `801d7704`
 
 ```
 000: 00142000 00142000 00142000 00142000 00142000 00142000 00142000 00142000
@@ -517,7 +484,7 @@ Foto: da `801d7704`
 3e0: 019b8089 019ca089 019da09a 019ec089 019fe077 01a0e089 01a1e089 01a2e089
 ```
 
-Anteprima e video: da `801d8f04`
+Preview and video: from `801d8f04`
 
 ```
 000: 00142000 00142000 00142000 00142000 00142000 00142000 00142000 00142000
@@ -554,45 +521,11 @@ Anteprima e video: da `801d8f04`
 3e0: 017f20cd 0180c0de 018280cd 018420cd 0185c0bc 018740cd 0188e0bc 018a60bc
 ```
 
-## Correzioni alla wiki
+## Open questions
 
-In `wiki/stili-colore.md`:
-
-1. **"Si usano solo le curve 8, 9 e 10" è sbagliato.** Valgono per anteprima e video. Le foto usano 0, 3 e 4; Beauty Shot 5, 6 e 7.
-2. Per cambiare le foto Retrò va modificata la **curva 3** (`801d7704`). La curva 9 cambia solo anteprima e video.
-3. `AwbSetPS_Saturation` non va toccata: per Retrò è già −2.
-4. `IPC_forPhotoStyler_Soft` è vuota. L'effetto proprio di Morbido è la nitidezza dimezzata.
-5. I nomi degli stili trovano conferma nei testi interni. Retrò si chiama "Sepia", Classico "Black & White".
-6. Anche lo stile Normale ha un rinforzo dei colori ("Capture").
-7. I rinforzi Foresta e Calmo si spengono da ISO 400 circa.
-8. "Effetto non misurato": contrasto −2, saturazione −2 e tinta RGB (−11, +9) concordano ora con le misure sulle foto.
-9. Mancano le matrici da 6 a 10 (ISO alti e "Fnac"), con numeri uguali alla normale.
-
-In `firmware-note.md`:
-
-10. Il RAW ha 12 bit utili in 16, **big-endian**. Il file `ipc_d` viene letto una sola volta, all'inizio dell'anteprima.
-
-In `preset-st500.md`:
-
-11. L'ipotesi sul flash trova conferma nel codice: nello scatto con flash preset e Custom Set non vengono usati.
-
-## Domande aperte
-
-- Dimensioni, ordine dei colori e livello del nero reali del RAW.
-- Ordine esatto dei filtri dentro il circuito di sviluppo.
-- La correzione dei bordi è già nel RAW?
-- Effetto della curva `ulPreGamma` sull'anteprima.
-- Quanto vale, in percentuale, la forza del rinforzo dei colori.
-- Formato 4:2:2 o 4:2:0 delle JPEG.
-- Una curva con il nero sollevato può influire su ZLight o sul riconoscimento dei volti?
-- Taratura del bianco di questa macchina.
-
-## Prove da proporre
-
-Le prime quattro usano solo i menu o foto già scattate.
-
-1. **Leggere una JPEG originale**, non modificata al computer: `python3 raw_st500.py info SAM_xxxx.JPG`. Dovrebbe dare dimensioni del sensore, ordine dei colori e guadagni del bianco. `exiftool` direbbe anche se è 4:2:2 o 4:2:0.
-2. **Retrò con contrasto −2**: NOR → contrasto −2 → Retrò. Fotografare un foglio grigio e una persona, con e senza flash.
-3. **RGB con contrasto −2**: NOR → contrasto −2 → RGB R +4, B −4. Se le ombre si aprono come nel preset, bastano i menu.
-4. **ISO e Foresta**: stesso prato a ISO 200 e 400. A 400 il verde dovrebbe essere meno spinto.
-5. **RAW**, solo se l'utente lo vuole, su una scheda vuota. File `ipc_d` creato al computer, scheda inserita a macchina spenta. Una foto normale e una con l'obiettivo coperto, che serve a misurare il nero. Poi cancellare `ipc_d`. Nel codice scrive solo sulla scheda, ed è stata provata con successo il 28 dicembre 2026.
+- Exact order of the filters inside the chip.
+- Is lens shading correction already in the RAW?
+- What `ulPreGamma` does to the preview.
+- What the color enhancement strength means in percent.
+- 4:2:2 or 4:2:0 in the JPEGs.
+- Can a curve with lifted blacks affect ZLight or face detection?

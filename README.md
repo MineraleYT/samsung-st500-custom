@@ -6,7 +6,7 @@
 
 Modified firmware and a complete map of firmware 1008241 for the Samsung ST500, a compact camera from 2010 (Zoran COACH processor, MIPS).
 
-This page is in English; **all the other documents, and the scripts' messages, are in Italian**.
+All documents are in English. The scripts' names and messages are in Italian.
 
 ## What it adds (version 1.0)
 
@@ -76,10 +76,8 @@ Everything else needs:
 | [carica-stili.command](carica-stili.command) | Loads the styles into RAM on a camera with Samsung's firmware. [How to use it](analisi/studio/stili-nuovi.md) |
 | [stili-mac](stili-mac) | The same styles, applied to photos on a Mac |
 | [preset-st500.md](preset-st500.md) | Color settings that need no firmware changes |
-| [azzurri](azzurri) | Flat color cards for measuring white balance, used by the presets |
-| [local-research](local-research/README.md) | First read-only USB tests |
 
-The documents sometimes mention photos, logs, memory copies and emulators (`emu_*.py`) that are **not published**: some are private, others contain Samsung material.
+Photos, logs, memory copies and emulators (`emu_*.py`) are **not published**: some are private, others contain Samsung material.
 
 ## Notes
 

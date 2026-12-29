@@ -1,33 +1,33 @@
-# Codice ausiliario
+# Auxiliary code
 
-[Inizio](README.md)
+[Home](README.md)
 
-## Caricatore
+## Loader
 
-Il primo programma del file (posizione `0x200`, avvio a `80010040`) serve agli avvii dall'esterno (scheda, USB, seriale), non all'aggiornamento da menu. Ha una propria tabella di 1441 simboli, scoperta dopo aver costruito questo elenco, che nasce da un confronto: confrontando le istruzioni con il firmware principale ho riconosciuto **952 funzioni su 975**, di cui 769 senza ambiguità. Dove più funzioni hanno istruzioni identiche sono elencate le candidate.
+The first program in the file (position `0x200`, starts at `80010040`) is for booting from outside (card, USB, serial port), not for the update from the menu. It has its own table of 1,441 symbols, found after this list was made. The list comes from comparing its instructions with the main firmware: **952 functions out of 975** were recognized, 769 of them without ambiguity. Where several functions have identical instructions, the candidates are listed.
 
-Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funzioni molto corte il nome può essere sbagliato.
+A match means the code is the same apart from the addresses: for very short functions the name can be wrong.
 
-| Indirizzo | Byte | Corrisponde a |
+| Address | Bytes | Matches |
 |---|--:|---|
-| `80010000` | 64 | non riconosciuta |
+| `80010000` | 64 | not recognized |
 | `80010060` | 100 | `strupr` |
 | `800100c4` | 84 | `Random` |
-| `80010118` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80010120` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80010128` | 8 | `Dump` o `Init` o `free` (+383) |
+| `80010118` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80010120` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80010128` | 8 | `Dump` or `Init` or `free` (+383) |
 | `80010130` | 104 | `itoa` |
-| `80010198` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `80010198` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `800101a0` | 180 | `SetFilePath` |
 | `80010254` | 192 | `CloseAndFree` |
-| `80010314` | 1160 | non riconosciuta |
+| `80010314` | 1160 | not recognized |
 | `8001079c` | 584 | `Read` |
-| `800109e4` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `800109e4` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `800109ec` | 244 | `BlockGetRedundant` |
 | `80010ae0` | 132 | `BlockIsBad` |
 | `80010b64` | 140 | `BlockAddrToRedundant` |
 | `80010bf0` | 340 | `LbaNandGetBootHeader` |
-| `80010d44` | 120 | `BlockUserArea` o `LbaBlockUserArea` o `OneNandBlockUserArea` |
+| `80010d44` | 120 | `BlockUserArea` or `LbaBlockUserArea` or `OneNandBlockUserArea` |
 | `80010dbc` | 640 | `BlockIsProtected` |
 | `8001103c` | 396 | `BlockMarkBad` |
 | `800111c8` | 420 | `BlockBurn` |
@@ -36,7 +36,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80011b00` | 184 | `LbaNandInit` |
 | `80011bb8` | 5924 | `BurnLbaNand` |
 | `800132dc` | 380 | `LbaNandReadSectors` |
-| `80013458` | 532 | `NandReadElfCode` o `LbaNandReadElfCode` o `OneNandReadElfCode` |
+| `80013458` | 532 | `NandReadElfCode` or `LbaNandReadElfCode` or `OneNandReadElfCode` |
 | `8001366c` | 804 | `BurnIde` |
 | `80013990` | 224 | `BurnSetUniqueId` |
 | `80013a70` | 2528 | `BurnGetSectionsMap` |
@@ -44,17 +44,17 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80014c40` | 192 | `BurnUpdateResourcesMBR` |
 | `80014d00` | 600 | `BurnGetHandle` |
 | `80014f58` | 516 | `Burn` |
-| `8001515c` | 68 | non riconosciuta |
-| `800151a0` | 208 | non riconosciuta |
-| `80015270` | 300 | non riconosciuta |
-| `8001539c` | 136 | non riconosciuta |
-| `80015424` | 28 | `IfAudioPause` o `IfAudioResume` o `IfAudioQueueFlush` (+3) |
-| `80015440` | 376 | non riconosciuta |
-| `800155b8` | 176 | non riconosciuta |
+| `8001515c` | 68 | not recognized |
+| `800151a0` | 208 | not recognized |
+| `80015270` | 300 | not recognized |
+| `8001539c` | 136 | not recognized |
+| `80015424` | 28 | `IfAudioPause` or `IfAudioResume` or `IfAudioQueueFlush` (+3) |
+| `80015440` | 376 | not recognized |
+| `800155b8` | 176 | not recognized |
 | `80015668` | 56 | `BlockGetRedundant` |
 | `800156a0` | 336 | `BlockIsBad` |
-| `800157f0` | 300 | `NandGetBootHeader` o `OneNandGetBootHeader` |
-| `8001591c` | 120 | `BlockUserArea` o `LbaBlockUserArea` o `OneNandBlockUserArea` |
+| `800157f0` | 300 | `NandGetBootHeader` or `OneNandGetBootHeader` |
+| `8001591c` | 120 | `BlockUserArea` or `LbaBlockUserArea` or `OneNandBlockUserArea` |
 | `80015994` | 480 | `BlockIsProtected` |
 | `80015b74` | 240 | `BlockMarkBad` |
 | `80015c64` | 344 | `BlockBurn` |
@@ -62,23 +62,23 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800162b0` | 840 | `OneNandUserAreaRestore` |
 | `800165f8` | 6084 | `BurnOneNand` |
 | `80017dbc` | 464 | `OneNandReadSectors` |
-| `80017f8c` | 532 | `NandReadElfCode` o `LbaNandReadElfCode` o `OneNandReadElfCode` |
+| `80017f8c` | 532 | `NandReadElfCode` or `LbaNandReadElfCode` or `OneNandReadElfCode` |
 | `800181a0` | 1660 | `BurnSdMmc` |
 | `8001881c` | 496 | `DoReboot` |
-| `80018a0c` | 8 | `Get` o `Copy` o `Init` (+253) |
-| `80018a14` | 8 | `Get` o `Copy` o `Init` (+253) |
-| `80018a1c` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80018a24` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80018a2c` | 8 | `Get` o `error` o `fstat` (+256) |
-| `80018a34` | 8 | `Get` o `error` o `fstat` (+256) |
-| `80018a3c` | 8 | `Get` o `error` o `fstat` (+256) |
-| `80018a44` | 200 | non riconosciuta |
-| `80018b0c` | 336 | non riconosciuta |
-| `80018c5c` | 332 | non riconosciuta |
+| `80018a0c` | 8 | `Get` or `Copy` or `Init` (+253) |
+| `80018a14` | 8 | `Get` or `Copy` or `Init` (+253) |
+| `80018a1c` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80018a24` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80018a2c` | 8 | `Get` or `error` or `fstat` (+256) |
+| `80018a34` | 8 | `Get` or `error` or `fstat` (+256) |
+| `80018a3c` | 8 | `Get` or `error` or `fstat` (+256) |
+| `80018a44` | 200 | not recognized |
+| `80018b0c` | 336 | not recognized |
+| `80018c5c` | 332 | not recognized |
 | `80018da8` | 56 | `BlockGetRedundant` |
 | `80018de0` | 336 | `BlockIsBad` |
-| `80018f30` | 300 | `NandGetBootHeader` o `OneNandGetBootHeader` |
-| `8001905c` | 120 | `BlockUserArea` o `LbaBlockUserArea` o `OneNandBlockUserArea` |
+| `80018f30` | 300 | `NandGetBootHeader` or `OneNandGetBootHeader` |
+| `8001905c` | 120 | `BlockUserArea` or `LbaBlockUserArea` or `OneNandBlockUserArea` |
 | `800190d4` | 616 | `BlockIsProtected` |
 | `8001933c` | 256 | `BlockMarkBad` |
 | `8001943c` | 344 | `BlockBurn` |
@@ -87,25 +87,25 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80019af8` | 736 | `NandUserAreaRestore` |
 | `80019dd8` | 6192 | `BurnNand` |
 | `8001b608` | 472 | `NandReadSectors` |
-| `8001b7e0` | 532 | `NandReadElfCode` o `LbaNandReadElfCode` o `OneNandReadElfCode` |
+| `8001b7e0` | 532 | `NandReadElfCode` or `LbaNandReadElfCode` or `OneNandReadElfCode` |
 | `8001b9f4` | 196 | `LedBlink` |
 | `8001bab8` | 160 | `LedStart` |
 | `8001bb58` | 140 | `LedStop` |
-| `8001bbe4` | 180 | non riconosciuta |
-| `8001bc98` | 184 | non riconosciuta |
-| `8001bd50` | 768 | non riconosciuta |
-| `8001c050` | 80 | non riconosciuta |
-| `8001c0a0` | 28 | `IfAudioPause` o `IfAudioResume` o `IfAudioQueueFlush` (+3) |
+| `8001bbe4` | 180 | not recognized |
+| `8001bc98` | 184 | not recognized |
+| `8001bd50` | 768 | not recognized |
+| `8001c050` | 80 | not recognized |
+| `8001c0a0` | 28 | `IfAudioPause` or `IfAudioResume` or `IfAudioQueueFlush` (+3) |
 | `8001c0bc` | 988 | `BurnNor` |
-| `8001c498` | 236 | non riconosciuta |
-| `8001c584` | 160 | non riconosciuta |
-| `8001c624` | 216 | non riconosciuta |
+| `8001c498` | 236 | not recognized |
+| `8001c584` | 160 | not recognized |
+| `8001c624` | 216 | not recognized |
 | `8001c6fc` | 276 | `GpioInit` |
 | `8001c810` | 296 | `GpioGroupSelect` |
 | `8001c938` | 96 | `GpioGroupGetFunctionals` |
 | `8001c998` | 392 | `GpioGroupConfig` |
-| `8001cb20` | 124 | `GpioGroupSet` o `ScrpGpioGroupSet` |
-| `8001cb9c` | 116 | `GpioGroupGet` o `ScrpGpioGroupGet` |
+| `8001cb20` | 124 | `GpioGroupSet` or `ScrpGpioGroupSet` |
+| `8001cb9c` | 116 | `GpioGroupGet` or `ScrpGpioGroupGet` |
 | `8001cc10` | 44 | `GpioInterruptIndex` |
 | `8001cc3c` | 184 | `GpioSetIntPolarity` |
 | `8001ccf4` | 512 | `GpioGroupHandlerSetWithPriority` |
@@ -113,18 +113,18 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8001cf24` | 420 | `GpioGroupHandlerEnable` |
 | `8001d0c8` | 332 | `GpioPowerOnEnable` |
 | `8001d214` | 128 | `GpioThresholdConfig` |
-| `8001d294` | 36 | `GpioWritePuPdPins` o `GpioWritePuPdGroups` |
-| `8001d2b8` | 36 | `GpioWritePuPdPins` o `GpioWritePuPdGroups` |
-| `8001d2dc` | 24 | `GpioReadPuPdPins` o `GpioReadPuPdGroups` |
-| `8001d2f4` | 24 | `GpioReadPuPdPins` o `GpioReadPuPdGroups` |
+| `8001d294` | 36 | `GpioWritePuPdPins` or `GpioWritePuPdGroups` |
+| `8001d2b8` | 36 | `GpioWritePuPdPins` or `GpioWritePuPdGroups` |
+| `8001d2dc` | 24 | `GpioReadPuPdPins` or `GpioReadPuPdGroups` |
+| `8001d2f4` | 24 | `GpioReadPuPdPins` or `GpioReadPuPdGroups` |
 | `8001d30c` | 172 | `GpioStoreScrpInfo` |
 | `8001d3b8` | 100 | `_tx_isr_clear` |
 | `8001d41c` | 404 | `TimerCreateMicro` |
 | `8001d5b0` | 16 | `TimerCreate` |
 | `8001d5c0` | 252 | `TimerChangeMicro` |
 | `8001d6bc` | 16 | `TimerChange` |
-| `8001d6cc` | 240 | `TimerActivate` o `TimerDeactivate` |
-| `8001d7bc` | 240 | `TimerActivate` o `TimerDeactivate` |
+| `8001d6cc` | 240 | `TimerActivate` or `TimerDeactivate` |
+| `8001d7bc` | 240 | `TimerActivate` or `TimerDeactivate` |
 | `8001d8ac` | 260 | `TimerDestroy` |
 | `8001d9b0` | 148 | `TimerInit` |
 | `8001da44` | 368 | `OsDumpTimerTable` |
@@ -134,7 +134,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8001dda4` | 392 | `_tx_timer_deactivate_api` |
 | `8001df2c` | 236 | `_tx_isr_mask` |
 | `8001e018` | 52 | `OsWaitConditionGet` |
-| `8001e04c` | 20 | `ApsWavSetEvent` o `OsWaitConditionSet` o `StillCaptureSetEvent` |
+| `8001e04c` | 20 | `ApsWavSetEvent` or `OsWaitConditionSet` or `StillCaptureSetEvent` |
 | `8001e060` | 656 | `OsThreadInit` |
 | `8001e2f0` | 144 | `OsThreadLock` |
 | `8001e380` | 140 | `OsThreadUnlock` |
@@ -148,11 +148,11 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8001ef10` | 60 | `OsThreadStackUsage` |
 | `8001ef4c` | 552 | `OsThreadDecodeState` |
 | `8001f174` | 1516 | `OsDumpThreadTable` |
-| `8001f760` | 8 | `TlUnlock` o `TiffDbUnlock` o `FR_Device_Sleep` (+24) |
+| `8001f760` | 8 | `TlUnlock` or `TiffDbUnlock` or `FR_Device_Sleep` (+24) |
 | `8001f768` | 228 | `OsThreadDynamicWaitAndTerminate` |
 | `8001f84c` | 272 | `OsFindThreadId` |
-| `8001f95c` | 104 | `OsGetCopThreadSp` o `OsGetCpuThreadSp` |
-| `8001f9c4` | 104 | `OsGetCopThreadSp` o `OsGetCpuThreadSp` |
+| `8001f95c` | 104 | `OsGetCopThreadSp` or `OsGetCpuThreadSp` |
+| `8001f9c4` | 104 | `OsGetCopThreadSp` or `OsGetCpuThreadSp` |
 | `8001fa2c` | 352 | `OsThreadResetCounters` |
 | `8001fb8c` | 28 | `OsVersionSet` |
 | `8001fba8` | 88 | `OsVersionPrint` |
@@ -168,9 +168,9 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8002065c` | 496 | `OsSysHaltEx` |
 | `8002084c` | 364 | `OsSysDumpThreadsList` |
 | `800209b8` | 720 | `OsSysDumpQueueTable` |
-| `80020c88` | 568 | `OsSysDumpEventTable` o `OsSysDumpSemaphoreTable` |
+| `80020c88` | 568 | `OsSysDumpEventTable` or `OsSysDumpSemaphoreTable` |
 | `80020ec0` | 624 | `OsSysDumpMutexTable` |
-| `80021130` | 568 | `OsSysDumpEventTable` o `OsSysDumpSemaphoreTable` |
+| `80021130` | 568 | `OsSysDumpEventTable` or `OsSysDumpSemaphoreTable` |
 | `80021368` | 896 | `OsSysDumpIsrTable` |
 | `800216e8` | 544 | `OsSysDump` |
 | `80021908` | 212 | `OsSysCheckMemoryOverflow` |
@@ -201,11 +201,11 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80024008` | 692 | `_tx_thread_priority_change` |
 | `800242bc` | 316 | `_tx_thread_sleep` |
 | `800243f8` | 332 | `_tx_thread_terminate` |
-| `80024544` | 408 | `_tx_queue_delete` o `_tx_event_flags_delete` |
+| `80024544` | 408 | `_tx_queue_delete` or `_tx_event_flags_delete` |
 | `800246dc` | 392 | `_tx_thread_preemption_change` |
 | `80024864` | 424 | `_tx_event_flags_cleanup` |
 | `80024a0c` | 664 | `_tx_thread_create` |
-| `80024ca4` | 428 | `_tx_mutex_cleanup` o `_tx_semaphore_cleanup` |
+| `80024ca4` | 428 | `_tx_mutex_cleanup` or `_tx_semaphore_cleanup` |
 | `80024e50` | 632 | `_tx_mutex_priority_change` |
 | `800250c8` | 200 | `_tx_thread_shell_entry` |
 | `80025190` | 732 | `_tx_thread_suspend` |
@@ -228,32 +228,32 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80027194` | 124 | `FcuLock` |
 | `80027210` | 100 | `FcuUnlock` |
 | `80027274` | 128 | `FcuIsLocked` |
-| `800272f4` | 32 | `FcuGetSectorCount` o `FsGetExternalCardStatus` |
+| `800272f4` | 32 | `FcuGetSectorCount` or `FsGetExternalCardStatus` |
 | `80027314` | 40 | `FcuWriteReg` |
 | `8002733c` | 64 | `FcuGetProgramCode` |
 | `8002737c` | 76 | `FcuLoadCodeToRAM` |
 | `800273c8` | 720 | `FcuOperationFailHandle` |
 | `80027698` | 276 | `FcuOperationFail` |
 | `800277ac` | 3344 | `FcuOperation` |
-| `800284bc` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `800284d0` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `800284e4` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `800284f8` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `8002850c` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `80028520` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `80028534` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `80028548` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `8002855c` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
-| `80028570` | 20 | `IsrFcuEot` o `IsrFcuErr` o `IsrSfcuEot` (+9) |
+| `800284bc` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `800284d0` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `800284e4` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `800284f8` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `8002850c` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `80028520` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `80028534` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `80028548` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `8002855c` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
+| `80028570` | 20 | `IsrFcuEot` or `IsrFcuErr` or `IsrSfcuEot` (+9) |
 | `80028584` | 664 | `FcuInit` |
 | `8002881c` | 240 | `FsDetectCardStatus` |
 | `8002890c` | 124 | `FsSetExternalCardStatus` |
-| `80028988` | 32 | `FcuGetSectorCount` o `FsGetExternalCardStatus` |
+| `80028988` | 32 | `FcuGetSectorCount` or `FsGetExternalCardStatus` |
 | `800289a8` | 32 | `FcuSetTimeout` |
 | `800289c8` | 32 | `FcuGetMediaId` |
 | `800289e8` | 92 | `FcuReadDataRAMExtraBytes` |
 | `80028a44` | 88 | `FcuWriteDataRAMExtraBytes` |
-| `80028a9c` | 92 | `FcuNandPostOperation` o `FcuLbaNandPostOperation` |
+| `80028a9c` | 92 | `FcuNandPostOperation` or `FcuLbaNandPostOperation` |
 | `80028af8` | 1356 | `FcuLbaNandOperationEx` |
 | `80029044` | 96 | `FcuLbaNandOperation` |
 | `800290a4` | 160 | `FcuLbaNandParseId2` |
@@ -263,7 +263,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800292b0` | 180 | `FcuLbaNandSwitchToCmMode` |
 | `80029364` | 88 | `FcuLbaNandRwTerminate` |
 | `800293bc` | 40 | `FcuMediaInfoSetVirBlocksPerZone` |
-| `800293e4` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `800293e4` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `800293f0` | 180 | `FcuMediaInfoCalTotalSize` |
 | `800294a4` | 84 | `FcuMediaInfoGetTotalPhyBlocks` |
 | `800294f8` | 928 | `FcuNandParseId` |
@@ -272,7 +272,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80029ed8` | 272 | `FcuMediaInfoRelease` |
 | `80029fe8` | 172 | `FcuMediaInfoGet` |
 | `8002a094` | 32 | `FcuNandSupportEcc` |
-| `8002a0b4` | 92 | `FcuNandPostOperation` o `FcuLbaNandPostOperation` |
+| `8002a0b4` | 92 | `FcuNandPostOperation` or `FcuLbaNandPostOperation` |
 | `8002a110` | 3312 | `FcuNandOperationEx` |
 | `8002ae00` | 168 | `FcuNandOperation` |
 | `8002aea8` | 104 | `FcuSetNandEccMode` |
@@ -286,18 +286,18 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8002b808` | 620 | `FcuNorSingleOperation` |
 | `8002ba74` | 168 | `FcuNorOperation` |
 | `8002bb1c` | 3068 | `FcuSdOperation` |
-| `8002c718` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `8002c724` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `8002c730` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `8002c73c` | 12 | `DebugPrintOff` o `ADS_Action_S1_Release` o `AeDebugBlackShutterOff` (+3) |
-| `8002c748` | 12 | `SetSizeLS` o `SetSizeMS` o `SetPicLeft` (+99) |
+| `8002c718` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `8002c724` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `8002c730` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `8002c73c` | 12 | `DebugPrintOff` or `ADS_Action_S1_Release` or `AeDebugBlackShutterOff` (+3) |
+| `8002c748` | 12 | `SetSizeLS` or `SetSizeMS` or `SetPicLeft` (+99) |
 | `8002c754` | 1588 | `FcuMsProOperation` |
 | `8002cd88` | 1192 | `FcuSsfdcOperationEx` |
 | `8002d230` | 180 | `FcuSsfdcOperation` |
 | `8002d2e4` | 548 | `EccCalc` |
 | `8002d508` | 644 | `EccFix` |
 | `8002d78c` | 68 | `EccCheckAndFix` |
-| `8002d7d0` | 508 | `_fx_nand_get_geometry` o `_fx_ssfdc_get_geometry` |
+| `8002d7d0` | 508 | `_fx_nand_get_geometry` or `_fx_ssfdc_get_geometry` |
 | `8002d9cc` | 480 | `_fx_ssfdc_driver` |
 | `8002dbac` | 1716 | `_fx_media_open_ex` |
 | `8002e260` | 52 | `_fx_media_open` |
@@ -306,21 +306,21 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8002e304` | 412 | `_fx_file_close_ex` |
 | `8002e4a0` | 108 | `_fx_file_close` |
 | `8002e50c` | 1844 | `_fx_all_ata_driver` |
-| `8002ec40` | 8 | `_fx_cf_driver` o `_fx_ms_driver` o `_fx_sd_driver` (+6) |
-| `8002ec48` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
-| `8002ec50` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
-| `8002ec58` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
+| `8002ec40` | 8 | `_fx_cf_driver` or `_fx_ms_driver` or `_fx_sd_driver` (+6) |
+| `8002ec48` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
+| `8002ec50` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
+| `8002ec58` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
 | `8002ec60` | 52 | `_fx_cf_go_idle` |
 | `8002ec94` | 1216 | `_fx_sd_get_geometry` |
 | `8002f154` | 964 | `_fx_sd_get_csd_info` |
 | `8002f518` | 3240 | `_fx_sd_driver_ex` |
 | `800301c0` | 44 | `_fx_sd_go_idle` |
-| `800301ec` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `800301ec` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `800301f8` | 164 | `_fx_resident_sd_mmc_driver_ex` |
-| `8003029c` | 8 | `_fx_cf_driver` o `_fx_ms_driver` o `_fx_sd_driver` (+6) |
-| `800302a4` | 8 | `_fx_cf_driver` o `_fx_ms_driver` o `_fx_sd_driver` (+6) |
-| `800302ac` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
-| `800302b4` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
+| `8003029c` | 8 | `_fx_cf_driver` or `_fx_ms_driver` or `_fx_sd_driver` (+6) |
+| `800302a4` | 8 | `_fx_cf_driver` or `_fx_ms_driver` or `_fx_sd_driver` (+6) |
+| `800302ac` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
+| `800302b4` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
 | `800302bc` | 904 | `_fx_directory_next_full_entry_find` |
 | `80030644` | 344 | `_fx_utility_FAT_map_flush` |
 | `8003079c` | 500 | `_fx_utility_FAT_rewrite` |
@@ -343,14 +343,14 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800332f4` | 416 | `_fx_media_boot_info_extract` |
 | `80033494` | 40 | `_fx_system_initialize` |
 | `800334bc` | 16 | `_fx_utility_memory_copy` |
-| `800334cc` | 8 | `PCString::Char(char const*, char)` o `_fx_utility_memory_set` o `AppPtpSetObjectProtection` (+2) |
+| `800334cc` | 8 | `PCString::Char(char const*, char)` or `_fx_utility_memory_set` or `AppPtpSetObjectProtection` (+2) |
 | `800334d4` | 272 | `_fx_directory_first_full_entry_find` |
 | `800335e4` | 172 | `_fx_utility_get_time` |
 | `80033690` | 68 | `_fx_file_relative_seek` |
-| `800336d4` | 508 | `_fx_nand_get_geometry` o `_fx_ssfdc_get_geometry` |
+| `800336d4` | 508 | `_fx_nand_get_geometry` or `_fx_ssfdc_get_geometry` |
 | `800338d0` | 496 | `_fx_nand_driver` |
-| `80033ac0` | 8 | `_fx_cf_driver` o `_fx_ms_driver` o `_fx_sd_driver` (+6) |
-| `80033ac8` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
+| `80033ac0` | 8 | `_fx_cf_driver` or `_fx_ms_driver` or `_fx_sd_driver` (+6) |
+| `80033ac8` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
 | `80033ad0` | 152 | `_fx_utility_log_sector_flush` |
 | `80033b68` | 96 | `NorGetExtMediaInfo` |
 | `80033bc8` | 1168 | `_fx_nor_driver` |
@@ -367,12 +367,12 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80034544` | 12 | `TlUnitToStartSector` |
 | `80034550` | 72 | `TlMsUpdateBadBlockCounter` |
 | `80034598` | 40 | `TlGetNumberOfSetBits` |
-| `800345c0` | 36 | `Is_InvalidImage` o `TlGetSsfdcAddressParity` |
+| `800345c0` | 36 | `Is_InvalidImage` or `TlGetSsfdcAddressParity` |
 | `800345e4` | 84 | `TlSsfdcAddressToBytes` |
 | `80034638` | 44 | `TlCreateSsfdcAddress` |
 | `80034664` | 256 | `TlPrepareRedundantForWrite` |
 | `80034764` | 300 | `TlSetLastErrorStatus` |
-| `80034890` | 20 | `TlSetWpStatus` o `DirectMovieApiPlayerSetAutoSeek` |
+| `80034890` | 20 | `TlSetWpStatus` or `DirectMovieApiPlayerSetAutoSeek` |
 | `800348a4` | 340 | `TlIsUnitGood` |
 | `800349f8` | 228 | `TlInitCache` |
 | `80034adc` | 556 | `TlParseRedundant` |
@@ -389,19 +389,19 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800362f8` | 384 | `TlErasePhysicalUnit` |
 | `80036478` | 212 | `TlIsPhysicalUnitValid` |
 | `8003654c` | 364 | `TlReadSectorsInUnit` |
-| `800366b8` | 12 | `TlLock` o `TiffDbLock` |
-| `800366c4` | 8 | `TlUnlock` o `TiffDbUnlock` o `FR_Device_Sleep` (+24) |
+| `800366b8` | 12 | `TlLock` or `TiffDbLock` |
+| `800366c4` | 8 | `TlUnlock` or `TiffDbUnlock` or `FR_Device_Sleep` (+24) |
 | `800366cc` | 96 | `TlNandParseId` |
 | `8003672c` | 72 | `TlOneNandParseId` |
 | `80036774` | 364 | `TlMsReadBootSector` |
 | `800368e0` | 324 | `TlAbort` |
 | `80036a24` | 1800 | `TlMediaInit` |
-| `8003712c` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `80037138` | 12 | `GetAEBIndex` o `Exif_GetType` o `GetIsMounted` (+166) |
-| `80037144` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
+| `8003712c` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `80037138` | 12 | `GetAEBIndex` or `Exif_GetType` or `GetIsMounted` (+166) |
+| `80037144` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
 | `80037150` | 28 | `TlGetLastErrorStatus` |
-| `8003716c` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `80037178` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
+| `8003716c` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `80037178` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
 | `80037184` | 84 | `TlInstallCallback` |
 | `800371d8` | 320 | `TlInitUserPartitionBlocks` |
 | `80037318` | 20 | `TlZoneToPhysicalBlocks` |
@@ -429,17 +429,17 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8003ab84` | 1048 | `TlBootRead` |
 | `8003af9c` | 448 | `TlBootMountPartition` |
 | `8003b15c` | 716 | `_fx_file_seek` |
-| `8003b428` | 20 | `read_2u` o `_fx_utility_16_unsigned_read` |
+| `8003b428` | 20 | `read_2u` or `_fx_utility_16_unsigned_read` |
 | `8003b43c` | 292 | `_fx_ms_get_geometry` |
 | `8003b560` | 2672 | `_fx_ms_driver_ex` |
-| `8003bfd0` | 8 | `_fx_cf_driver` o `_fx_ms_driver` o `_fx_sd_driver` (+6) |
-| `8003bfd8` | 8 | `t1_hints_open` o `t2_hints_open` o `_fx_ata_driver` (+8) |
+| `8003bfd0` | 8 | `_fx_cf_driver` or `_fx_ms_driver` or `_fx_sd_driver` (+6) |
+| `8003bfd8` | 8 | `t1_hints_open` or `t2_hints_open` or `_fx_ata_driver` (+8) |
 | `8003bfe0` | 248 | `_fx_lbanand_get_geometry` |
 | `8003c0d8` | 1132 | `_fx_lbanand_driver_ex` |
-| `8003c544` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8003c550` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `8003c544` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8003c550` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `8003c558` | 1544 | `_fx_file_open_ex` |
-| `8003cb60` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `8003cb60` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `8003cb68` | 16 | `_fx_utility_16_unsigned_write` |
 | `8003cb78` | 292 | `_fx_media_information_get` |
 | `8003cc9c` | 616 | `_fx_media_partition_bso_get` |
@@ -447,8 +447,8 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8003d05c` | 1252 | `_fx_utility_FAT_flush` |
 | `8003d540` | 676 | `_fx_utility_FAT_entry_log_read` |
 | `8003d7e4` | 324 | `_fx_utility_FAT_entry_read_ex` |
-| `8003d928` | 8 | `CreateHceYuvManipFilter` o `_fx_utility_FAT_entry_read` |
-| `8003d930` | 8 | `CreateHceRawManipFilter` o `_fx_utility_FAT_entry_read_nocache` |
+| `8003d928` | 8 | `CreateHceYuvManipFilter` or `_fx_utility_FAT_entry_read` |
+| `8003d930` | 8 | `CreateHceRawManipFilter` or `_fx_utility_FAT_entry_read_nocache` |
 | `8003d938` | 212 | `_fx_utility_FAT_get_free_index` |
 | `8003da0c` | 404 | `_fx_media_additional_info_update` |
 | `8003dba0` | 784 | `_fx_media_flush` |
@@ -456,7 +456,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8003dfa0` | 2248 | `_fx_file_write_burst` |
 | `8003e868` | 912 | `_fx_file_close_burst` |
 | `8003ebf8` | 424 | `_fx_utility_FAT_entry_write` |
-| `8003eda0` | 44 | `mov_dec_get32` o `mov_enc_get32` o `_fx_utility_32_unsigned_read` |
+| `8003eda0` | 44 | `mov_dec_get32` or `mov_enc_get32` or `_fx_utility_32_unsigned_read` |
 | `8003edcc` | 68 | `_fx_media_get_burst_size` |
 | `8003ee10` | 268 | `_fx_media_open_burst` |
 | `8003ef1c` | 608 | `_fx_media_write_burst` |
@@ -465,34 +465,34 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8003f2b0` | 1444 | `_fx_directory_search` |
 | `8003f854` | 216 | `_fx_directory_name_extract` |
 | `8003f92c` | 88 | `RtcTimeRead` |
-| `8003f984` | 24 | `RtcStatus` o `ScrpRtcStatus` |
+| `8003f984` | 24 | `RtcStatus` or `ScrpRtcStatus` |
 | `8003f99c` | 100 | `IsrRtc` |
 | `8003fa00` | 500 | `IsrFastRtc` |
-| `8003fbf4` | 8 | `Play` o `IsrAe` o `IsrAf` (+66) |
+| `8003fbf4` | 8 | `Play` or `IsrAe` or `IsrAf` (+66) |
 | `8003fbfc` | 328 | `RtcInit` |
-| `8003fd44` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8003fd50` | 12 | `SetSizeLS` o `SetSizeMS` o `SetPicLeft` (+99) |
+| `8003fd44` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8003fd50` | 12 | `SetSizeLS` or `SetSizeMS` or `SetPicLeft` (+99) |
 | `8003fd5c` | 204 | `RtcGetTime` |
-| `8003fe28` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `8003fe28` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `8003fe34` | 92 | `RtcGetUserTime` |
 | `8003fe90` | 156 | `RtcSetTime` |
-| `8003ff2c` | 16 | `RtcSetDelta` o `LastErrorSet` o `SensorPoolSet` (+11) |
+| `8003ff2c` | 16 | `RtcSetDelta` or `LastErrorSet` or `SensorPoolSet` (+11) |
 | `8003ff3c` | 88 | `RtcSetUserTime` |
 | `8003ff94` | 132 | `RtcTimer` |
 | `80040018` | 72 | `RtcWakeUp` |
 | `80040060` | 188 | `RtcSetTimeOut` |
 | `8004011c` | 112 | `RtcGetTimeOut` |
-| `8004018c` | 132 | `RtcSetWakeUp` o `ScrpRtcSetWakeUp` |
-| `80040210` | 16 | `RtcUse` o `RtcUseDelta` o `AppSetLsc4Corners` (+8) |
-| `80040220` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8004022c` | 12 | `SetSizeLS` o `SetSizeMS` o `SetPicLeft` (+99) |
+| `8004018c` | 132 | `RtcSetWakeUp` or `ScrpRtcSetWakeUp` |
+| `80040210` | 16 | `RtcUse` or `RtcUseDelta` or `AppSetLsc4Corners` (+8) |
+| `80040220` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8004022c` | 12 | `SetSizeLS` or `SetSizeMS` or `SetPicLeft` (+99) |
 | `80040238` | 80 | `RtcPowerOff` |
-| `80040288` | 12 | `SetSizeLS` o `SetSizeMS` o `SetPicLeft` (+99) |
-| `80040294` | 16 | `RtcUse` o `RtcUseDelta` o `AppSetLsc4Corners` (+8) |
+| `80040288` | 12 | `SetSizeLS` or `SetSizeMS` or `SetPicLeft` (+99) |
+| `80040294` | 16 | `RtcUse` or `RtcUseDelta` or `AppSetLsc4Corners` (+8) |
 | `800402a4` | 140 | `RtcGetUserInfo` |
 | `80040330` | 76 | `RtcSetUserInfo` |
 | `8004037c` | 160 | `RtcPending` |
-| `8004041c` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
+| `8004041c` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
 | `80040428` | 40 | `IsUartOpened` |
 | `80040450` | 40 | `UartGetUserId` |
 | `80040478` | 288 | `UartSetUserId` |
@@ -502,20 +502,20 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800406c8` | 116 | `UartInitFifo` |
 | `8004073c` | 800 | `UartOpenFifo` |
 | `80040a5c` | 228 | `UartCloseFifo` |
-| `80040b40` | 732 | non riconosciuta |
+| `80040b40` | 732 | not recognized |
 | `80040e1c` | 208 | `UartWriteBlockFifo` |
 | `80040eec` | 476 | `UartWriteFifo` |
-| `800410c8` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `800410c8` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `800410d0` | 228 | `UartReadPollingFifo` |
 | `800411b4` | 228 | `UartWritePollingFifo` |
 | `80041298` | 384 | `IsrUartFifo` |
-| `80041418` | 8 | `IsrDci` o `Record` o `dcm_osd_on` (+21) |
-| `80041420` | 8 | `Play` o `IsrAe` o `IsrAf` (+66) |
+| `80041418` | 8 | `IsrDci` or `Record` or `dcm_osd_on` (+21) |
+| `80041420` | 8 | `Play` or `IsrAe` or `IsrAf` (+66) |
 | `80041428` | 72 | `UartIsWriteFifoEmptyFifo` |
 | `80041470` | 168 | `UartGetByteTransferTimeFifo` |
 | `80041518` | 96 | `PoolInfoInit` |
-| `80041578` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80041580` | 8 | `Dump` o `Init` o `free` (+383) |
+| `80041578` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80041580` | 8 | `Dump` or `Init` or `free` (+383) |
 | `80041588` | 48 | `PoolGetPoolId` |
 | `800415b8` | 32 | `PoolGetPoolStatOffset` |
 | `800415d8` | 536 | `PoolInfoStore` |
@@ -533,7 +533,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800427f4` | 36 | `PoolGetPoolBySize` |
 | `80042818` | 204 | `PoolGetPoolByPointer` |
 | `800428e4` | 684 | `PoolHandleFlags` |
-| `80042b90` | 40 | `PoolInit` o `AF_GetAdjData` o `StillCaptureRelease` (+1) |
+| `80042b90` | 40 | `PoolInit` or `AF_GetAdjData` or `StillCaptureRelease` (+1) |
 | `80042bb8` | 196 | `PoolCreateDirect` |
 | `80042c7c` | 260 | `PoolCreateEx` |
 | `80042d80` | 84 | `PoolDestroy` |
@@ -586,25 +586,25 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8004613c` | 760 | `PoolHook` |
 | `80046434` | 92 | `Alloc` |
 | `80046490` | 236 | `Free` |
-| `8004657c` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `8004657c` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `80046584` | 92 | `Calloc` |
 | `800465e0` | 120 | `Realloc` |
 | `80046658` | 204 | `Init` |
 | `80046724` | 68 | `CreateDirect` |
 | `80046768` | 216 | `Create` |
 | `80046840` | 60 | `Destroy` |
-| `8004687c` | 8 | `Dump` o `Init` o `free` (+383) |
-| `80046884` | 8 | `Dump` o `Init` o `free` (+383) |
+| `8004687c` | 8 | `Dump` or `Init` or `free` (+383) |
+| `80046884` | 8 | `Dump` or `Init` or `free` (+383) |
 | `8004688c` | 168 | `Alloc` |
 | `80046934` | 196 | `Free` |
-| `800469f8` | 8 | `Get` o `error` o `fstat` (+256) |
-| `80046a00` | 8 | `Get` o `error` o `fstat` (+256) |
-| `80046a08` | 8 | `Get` o `error` o `fstat` (+256) |
+| `800469f8` | 8 | `Get` or `error` or `fstat` (+256) |
+| `80046a00` | 8 | `Get` or `error` or `fstat` (+256) |
+| `80046a08` | 8 | `Get` or `error` or `fstat` (+256) |
 | `80046a10` | 160 | `CreateDirect` |
-| `80046ab0` | 8 | `Get` o `error` o `fstat` (+256) |
+| `80046ab0` | 8 | `Get` or `error` or `fstat` (+256) |
 | `80046ab8` | 68 | `Destroy` |
 | `80046afc` | 292 | `Dump` |
-| `80046c20` | 8 | `Dump` o `Init` o `free` (+383) |
+| `80046c20` | 8 | `Dump` or `Init` or `free` (+383) |
 | `80046c28` | 168 | `Commit` |
 | `80046cd0` | 140 | `Alloc` |
 | `80046d5c` | 408 | `Free` |
@@ -616,19 +616,19 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80047224` | 252 | `Create` |
 | `80047320` | 60 | `Destroy` |
 | `8004735c` | 60 | `Dump` |
-| `80047398` | 8 | `Dump` o `Init` o `free` (+383) |
+| `80047398` | 8 | `Dump` or `Init` or `free` (+383) |
 | `800473a0` | 108 | `DcuClientStart` |
 | `8004740c` | 148 | `DcuClientStop` |
 | `800474a0` | 228 | `DcuClientWaitComplete` |
 | `80047584` | 100 | `DcuClientOpen` |
 | `800475e8` | 12 | `DcuClientClose` |
 | `800475f4` | 36 | `DcuClientCloseById` |
-| `80047618` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `80047618` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `80047624` | 96 | `READ_HW_VER_C10` |
 | `80047684` | 268 | `DcuVirtualSpaceInit` |
 | `80047790` | 76 | `DcuConfigVirtualBase` |
 | `800477dc` | 672 | `DcuVirtualSpaceOpenDirect` |
-| `80047a7c` | 8 | `Get` o `error` o `fstat` (+256) |
+| `80047a7c` | 8 | `Get` or `error` or `fstat` (+256) |
 | `80047a84` | 304 | `DcuVirtualSpaceClose` |
 | `80047bb4` | 52 | `DcuConfigVirtualMap` |
 | `80047be8` | 140 | `DcuVirtualGetAddress` |
@@ -642,17 +642,17 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80049054` | 228 | `DcuClientResubmit` |
 | `80049138` | 404 | `DcuConfig` |
 | `800492cc` | 68 | `DcuConfig0` |
-| `80049310` | 12 | `Get_ImageAV` o `Get_ImageTV` o `zlibVersion` (+95) |
-| `8004931c` | 12 | `Get_ImageAV` o `Get_ImageTV` o `zlibVersion` (+95) |
-| `80049328` | 12 | `Get_ImageAV` o `Get_ImageTV` o `zlibVersion` (+95) |
-| `80049334` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `80049340` | 12 | `SetSizeLS` o `SetSizeMS` o `SetPicLeft` (+99) |
+| `80049310` | 12 | `Get_ImageAV` or `Get_ImageTV` or `zlibVersion` (+95) |
+| `8004931c` | 12 | `Get_ImageAV` or `Get_ImageTV` or `zlibVersion` (+95) |
+| `80049328` | 12 | `Get_ImageAV` or `Get_ImageTV` or `zlibVersion` (+95) |
+| `80049334` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `80049340` | 12 | `SetSizeLS` or `SetSizeMS` or `SetPicLeft` (+99) |
 | `8004934c` | 224 | `DcuCoreFreqQuery` |
 | `8004942c` | 204 | `DcuCoreFreqConfig` |
 | `800494f8` | 1192 | `DcuInit` |
 | `800499a0` | 632 | `DcuMemoryProtectionConfig` |
 | `80049c18` | 20 | `DcuMemoryProtectionIsEnabled` |
-| `80049c2c` | 16 | `AwbSetGatheringMode` o `AeSetSystemSceneMode` o `std::set_terminate(void (*)())` (+2) |
+| `80049c2c` | 16 | `AwbSetGatheringMode` or `AeSetSystemSceneMode` or `std::set_terminate(void (*)())` (+2) |
 | `80049c3c` | 340 | `HandleMemoryProtectionInterrupt` |
 | `80049d90` | 256 | `DcuMemoryProtectionEnable` |
 | `80049e90` | 268 | `DcuSetClientControls` |
@@ -670,22 +670,22 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8004ab5c` | 136 | `PrintFlush` |
 | `8004abe4` | 108 | `NotBlockingMain` |
 | `8004ac50` | 488 | `DebugInit` |
-| `8004ae38` | 12 | `SpLogging` o `Exif_SetType` o `SD_SetStatus` (+128) |
-| `8004ae44` | 16 | `ApsPipeIgnoreErrors` o `DebugEnableAllPrints` o `AwbSetFirstShotOnContinuous` |
-| `8004ae54` | 12 | `GetAEBIndex` o `Exif_GetType` o `GetIsMounted` (+166) |
-| `8004ae60` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8004ae6c` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8004ae78` | 12 | `DebugPrintOff` o `ADS_Action_S1_Release` o `AeDebugBlackShutterOff` (+3) |
-| `8004ae84` | 16 | `acedberror` o `SetCNTSound` o `DebugPrintOn` (+6) |
+| `8004ae38` | 12 | `SpLogging` or `Exif_SetType` or `SD_SetStatus` (+128) |
+| `8004ae44` | 16 | `ApsPipeIgnoreErrors` or `DebugEnableAllPrints` or `AwbSetFirstShotOnContinuous` |
+| `8004ae54` | 12 | `GetAEBIndex` or `Exif_GetType` or `GetIsMounted` (+166) |
+| `8004ae60` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8004ae6c` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8004ae78` | 12 | `DebugPrintOff` or `ADS_Action_S1_Release` or `AeDebugBlackShutterOff` (+3) |
+| `8004ae84` | 16 | `acedberror` or `SetCNTSound` or `DebugPrintOn` (+6) |
 | `8004ae94` | 168 | `TimingAllocate` |
 | `8004af3c` | 256 | `TimingStart` |
 | `8004b03c` | 396 | `TimingMark` |
 | `8004b1c8` | 128 | `TimingMarkF` |
 | `8004b248` | 164 | `TimingMarkEx` |
 | `8004b2ec` | 64 | `TimingMarkFEx` |
-| `8004b32c` | 12 | `ClearFlag` o `TimingStop` o `TSP_Disable` (+5) |
-| `8004b338` | 12 | `ClearFlag` o `TimingStop` o `TSP_Disable` (+5) |
-| `8004b344` | 16 | `TSP_Enable` o `TimingPause` o `PowerStateOn` (+4) |
+| `8004b32c` | 12 | `ClearFlag` or `TimingStop` or `TSP_Disable` (+5) |
+| `8004b338` | 12 | `ClearFlag` or `TimingStop` or `TSP_Disable` (+5) |
+| `8004b344` | 16 | `TSP_Enable` or `TimingPause` or `PowerStateOn` (+4) |
 | `8004b354` | 76 | `TimingFprintf` |
 | `8004b3a0` | 1240 | `TimingDumpToOutput` |
 | `8004b878` | 36 | `TimingDump` |
@@ -699,7 +699,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8004c82c` | 288 | `TimingGetNextString` |
 | `8004c94c` | 164 | `LightLogInit` |
 | `8004c9f0` | 272 | `LightLogReInit` |
-| `8004cb00` | 684 | non riconosciuta |
+| `8004cb00` | 684 | not recognized |
 | `8004cdac` | 220 | `LightLogItem` |
 | `8004ce88` | 100 | `LightLogUnint` |
 | `8004ceec` | 340 | `CpuCacheInfoGet` |
@@ -725,29 +725,29 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8004e4e8` | 560 | `CpuCacheLockDump` |
 | `8004e718` | 684 | `CpuInit` |
 | `8004e9c4` | 636 | `Reboot` |
-| `8004ec40` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
-| `8004ec4c` | 16 | `RtcSetDelta` o `LastErrorSet` o `SensorPoolSet` (+11) |
+| `8004ec40` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
+| `8004ec4c` | 16 | `RtcSetDelta` or `LastErrorSet` or `SensorPoolSet` (+11) |
 | `8004ec5c` | 52 | `MemLeakCounterSet` |
-| `8004ec90` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `8004ec90` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `8004ec9c` | 180 | `ListInsert` |
 | `8004ed50` | 136 | `ListAddHead` |
 | `8004edd8` | 12 | `ListAddTail` |
 | `8004ede4` | 164 | `ListRemove` |
-| `8004ee88` | 20 | `DpofGetPool` o `ListGetHead` o `ListGetNext` (+27) |
-| `8004ee9c` | 20 | `DpofGetPool` o `ListGetHead` o `ListGetNext` (+27) |
-| `8004eeb0` | 20 | `DpofGetPool` o `ListGetHead` o `ListGetNext` (+27) |
-| `8004eec4` | 20 | `DpofGetPool` o `ListGetHead` o `ListGetNext` (+27) |
+| `8004ee88` | 20 | `DpofGetPool` or `ListGetHead` or `ListGetNext` (+27) |
+| `8004ee9c` | 20 | `DpofGetPool` or `ListGetHead` or `ListGetNext` (+27) |
+| `8004eeb0` | 20 | `DpofGetPool` or `ListGetHead` or `ListGetNext` (+27) |
+| `8004eec4` | 20 | `DpofGetPool` or `ListGetHead` or `ListGetNext` (+27) |
 | `8004eed8` | 80 | `ListReset` |
 | `8004ef28` | 128 | `ListFind` |
 | `8004efa8` | 116 | `ListIterate` |
 | `8004f01c` | 168 | `ListIterateAndDelete` |
 | `8004f0c4` | 132 | `ListDeleteAndIterate` |
-| `8004f148` | 8 | `url_feof` o `_sw_ft_pos` o `url_fileno` (+80) |
+| `8004f148` | 8 | `url_feof` or `_sw_ft_pos` or `url_fileno` (+80) |
 | `8004f150` | 32 | `ListMove` |
 | `8004f170` | 300 | `ListSwapObjects` |
 | `8004f29c` | 244 | `ListLimit` |
-| `8004f390` | 16 | `TSP_Enable` o `TimingPause` o `PowerStateOn` (+4) |
-| `8004f3a0` | 12 | `ClearFlag` o `TimingStop` o `TSP_Disable` (+5) |
+| `8004f390` | 16 | `TSP_Enable` or `TimingPause` or `PowerStateOn` (+4) |
+| `8004f3a0` | 12 | `ClearFlag` or `TimingStop` or `TSP_Disable` (+5) |
 | `8004f3ac` | 148 | `PowerSendData` |
 | `8004f440` | 176 | `PowerPrepareData` |
 | `8004f4f0` | 48 | `PowerCommitData` |
@@ -775,9 +775,9 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80051490` | 88 | `UsbDeviceStall` |
 | `800514e8` | 100 | `UsbDeviceCancelReadSetup` |
 | `8005154c` | 168 | `WusbDeviceDnCountSet` |
-| `800515f4` | 28 | `WusbDeviceDnTimeGet` o `WusbDeviceDnCountGet` |
+| `800515f4` | 28 | `WusbDeviceDnTimeGet` or `WusbDeviceDnCountGet` |
 | `80051610` | 28 | `WusbDeviceDnTimeSet` |
-| `8005162c` | 28 | `WusbDeviceDnTimeGet` o `WusbDeviceDnCountGet` |
+| `8005162c` | 28 | `WusbDeviceDnTimeGet` or `WusbDeviceDnCountGet` |
 | `80051648` | 40 | `WusbDeviceDnObjectGet` |
 | `80051670` | 80 | `WusbDeviceDnSizeGet` |
 | `800516c0` | 148 | `WusbDeviceDnsAlloc` |
@@ -809,10 +809,10 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800542dc` | 236 | `UsbAddStringDesc` |
 | `800543c8` | 212 | `UsbProduceDeviceQualifiers` |
 | `8005449c` | 252 | `WusbCreateDevCapUwbDesc` |
-| `80054598` | 156 | `WusbCreateBosDesc` o `WusbCreateSecurityDesc` |
+| `80054598` | 156 | `WusbCreateBosDesc` or `WusbCreateSecurityDesc` |
 | `80054634` | 240 | `WusbCreateEpCompanionDesc` |
 | `80054724` | 136 | `WusbCreateEncTypeDesc` |
-| `800547ac` | 156 | `WusbCreateBosDesc` o `WusbCreateSecurityDesc` |
+| `800547ac` | 156 | `WusbCreateBosDesc` or `WusbCreateSecurityDesc` |
 | `80054848` | 632 | `UsbInit` |
 | `80054ac0` | 24 | `UsbDeviceGetPhy` |
 | `80054ad8` | 28 | `UsbDeviceGetPhyType` |
@@ -836,11 +836,11 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80055568` | 160 | `UsbDeviceConnectWired` |
 | `80055608` | 464 | `UsbDcSubmitTransaction` |
 | `800557d8` | 152 | `UsbDcTransferComplete` |
-| `80055870` | 36 | `UsbDcMmuIsr` o `UsbHcMmuIsr` |
+| `80055870` | 36 | `UsbDcMmuIsr` or `UsbHcMmuIsr` |
 | `80055894` | 304 | `UsbDcEpCancelTransfer` |
 | `800559c4` | 144 | `UsbDcTrapIsr` |
 | `80055a54` | 644 | `UsbDcInit` |
-| `80055cd8` | 1372 | non riconosciuta |
+| `80055cd8` | 1372 | not recognized |
 | `80056234` | 176 | `UsbDcEpDeinit` |
 | `800562e4` | 256 | `UsbDcDeinit` |
 | `800563e4` | 428 | `UsbDcEpInit` |
@@ -849,7 +849,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800566a4` | 336 | `UsbDcEpStall` |
 | `800567f4` | 44 | `UsbDcSetTestMode` |
 | `80056820` | 52 | `UsbDcSetSpeed` |
-| `80056854` | 12 | `AeGetWall` o `GetSizeLS` o `GetSizeMS` (+209) |
+| `80056854` | 12 | `AeGetWall` or `GetSizeLS` or `GetSizeMS` (+209) |
 | `80056860` | 140 | `UsbDcIsrsRegister` |
 | `800568ec` | 68 | `UsbDcIsrsUnregister` |
 | `80056930` | 56 | `UsbSearchLanguage` |
@@ -870,7 +870,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80057ec8` | 1336 | `CguFreqQuery` |
 | `80058400` | 2748 | `CguClkConfig` |
 | `80058ebc` | 428 | `CguInit` |
-| `80059068` | 12 | `HceGetSmallPoolSize` o `FE_Engine_GetVersion` o `CguGetMainOscFrequency` |
+| `80059068` | 12 | `HceGetSmallPoolSize` or `FE_Engine_GetVersion` or `CguGetMainOscFrequency` |
 | `80059074` | 100 | `PowerInit` |
 | `800590d8` | 204 | `PowerOff` |
 | `800591a4` | 60 | `PwrcResetFf` |
@@ -878,7 +878,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80059284` | 40 | `PwrcGetPowerOnSource` |
 | `800592ac` | 280 | `DmaAllocateTransactionBuffer` |
 | `800593c4` | 120 | `DmaFreeTransactionBuffer` |
-| `8005943c` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `8005943c` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `80059444` | 360 | `DmaAddTransaction` |
 | `800595ac` | 128 | `DmaSetBankControl` |
 | `8005962c` | 368 | `ScratchPadInit` |
@@ -888,10 +888,10 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `800598e4` | 160 | `ScratchPadGetBankMutex` |
 | `80059984` | 220 | `ScratchPadConfigRamControl` |
 | `80059a60` | 204 | `ScratchPadLock` |
-| `80059b2c` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `80059b2c` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `80059b34` | 52 | `ScratchPadPutBankMutex` |
 | `80059b68` | 176 | `ScratchPadUnlock` |
-| `80059c18` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `80059c18` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `80059c20` | 276 | `BackupScratchpad` |
 | `80059d34` | 240 | `RestoreScratchpad` |
 | `80059e24` | 204 | `IsrFastDmaCopySequence` |
@@ -901,10 +901,10 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8005a3dc` | 692 | `DmaBlockCopyBottomUp` |
 | `8005a690` | 716 | `DmaBlockCopy` |
 | `8005a95c` | 36 | `DmaAdjustFillConst` |
-| `8005a980` | 12 | `FlushUnLock` o `PtpDbUnlock` o `AvzTablesInit` (+18) |
-| `8005a98c` | 12 | `FlushUnLock` o `PtpDbUnlock` o `AvzTablesInit` (+18) |
-| `8005a998` | 76 | `DmaRestoreDmaLineClients` o `DmaRestoreDmaBlockClients` |
-| `8005a9e4` | 76 | `DmaRestoreDmaLineClients` o `DmaRestoreDmaBlockClients` |
+| `8005a980` | 12 | `FlushUnLock` or `PtpDbUnlock` or `AvzTablesInit` (+18) |
+| `8005a98c` | 12 | `FlushUnLock` or `PtpDbUnlock` or `AvzTablesInit` (+18) |
+| `8005a998` | 76 | `DmaRestoreDmaLineClients` or `DmaRestoreDmaBlockClients` |
+| `8005a9e4` | 76 | `DmaRestoreDmaLineClients` or `DmaRestoreDmaBlockClients` |
 | `8005aa30` | 48 | `DmaCreateBankOffsets` |
 | `8005aa60` | 108 | `DmaCfgShadowRead` |
 | `8005aacc` | 724 | `DmaInit` |
@@ -914,22 +914,22 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8005b1e8` | 492 | `SmdbSelectModeConfig` |
 | `8005b3d4` | 456 | `SmdbModePhaseToId` |
 | `8005b59c` | 128 | `SmdbGetActiveSlotMacId` |
-| `8005b61c` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `8005b61c` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `8005b624` | 140 | `SmdbLoadToSlotMacPage` |
-| `8005b6b0` | 8 | `Read` o `sqrt` o `operator new[](unsigned long)` (+531) |
+| `8005b6b0` | 8 | `Read` or `sqrt` or `operator new[](unsigned long)` (+531) |
 | `8005b6b8` | 340 | `SmdbSwitchToBootSlotMac` |
 | `8005b80c` | 296 | `SmdbDumpDb` |
 | `8005b934` | 596 | `SmdbDumpSlotMac` |
 | `8005bb88` | 848 | `SmdbInit` |
 | `8005bed8` | 408 | `SmdbSwitchToSlotMac` |
 | `8005c070` | 492 | `_tx_queue_create` |
-| `8005c25c` | 220 | `_tx_mutex_info_get` o `_tx_queue_info_get` |
-| `8005c338` | 404 | `_tx_mutex_delete` o `_tx_semaphore_delete` |
-| `8005c4cc` | 404 | `_tx_mutex_delete` o `_tx_semaphore_delete` |
+| `8005c25c` | 220 | `_tx_mutex_info_get` or `_tx_queue_info_get` |
+| `8005c338` | 404 | `_tx_mutex_delete` or `_tx_semaphore_delete` |
+| `8005c4cc` | 404 | `_tx_mutex_delete` or `_tx_semaphore_delete` |
 | `8005c660` | 1228 | `_tx_queue_receive` |
 | `8005cb2c` | 1148 | `_tx_queue_send` |
 | `8005cfa8` | 408 | `_tx_semaphore_get` |
-| `8005d140` | 220 | `_tx_mutex_info_get` o `_tx_queue_info_get` |
+| `8005d140` | 220 | `_tx_mutex_info_get` or `_tx_queue_info_get` |
 | `8005d21c` | 376 | `_tx_semaphore_put` |
 | `8005d394` | 64 | `hex` |
 | `8005d3d4` | 44 | `putDebugChar` |
@@ -946,7 +946,7 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `8005e01c` | 64 | `printf_gdb` |
 | `8005e05c` | 324 | `_tx_semaphore_create` |
 | `8005e1a0` | 440 | `_tx_queue_cleanup` |
-| `8005e358` | 428 | `_tx_mutex_cleanup` o `_tx_semaphore_cleanup` |
+| `8005e358` | 428 | `_tx_mutex_cleanup` or `_tx_semaphore_cleanup` |
 | `8005e504` | 1168 | `FcuMsOperation` |
 | `8005e994` | 684 | `_fx_file_delete` |
 | `8005ec40` | 656 | `_fx_current_file_delete` |
@@ -960,43 +960,43 @@ Una corrispondenza dice che il codice è uguale a meno degli indirizzi: per funz
 | `80060430` | 36 | `DcuSlotMachineLoad` |
 | `80060454` | 40 | `DcuSlotMachineDiffLoad` |
 | `8006047c` | 148 | `DcuSlotMachineMerge` |
-| `80060510` | 8 | `Get` o `Copy` o `Init` (+253) |
+| `80060510` | 8 | `Get` or `Copy` or `Init` (+253) |
 | `80060518` | 144 | `DcuSlotMachineActivePage` |
 | `800605a8` | 76 | `DcuSlotMachineGetDummy` |
 | `800605f4` | 508 | `DcuSlotMachineLoadToPage` |
 | `800607f0` | 208 | `DcuSlotMachineSwitchToPage` |
 | `800608c0` | 172 | `DcuCacheAllowGet` |
 | `8006096c` | 256 | `DcuCacheAllowSet` |
-| `80071f28` | 16 | `__fb_section_1_start` o `Af_Get_MinTime_ScanMode` |
-| `80071f38` | 8 | `Get` o `Copy` o `Init` (+253) |
-| `80071f40` | 316 | non riconosciuta |
-| `8007207c` | 268 | non riconosciuta |
-| `80072188` | 12 | `lseek` o `MCAceDBHandler::GetFloatField(int, int, void*)` |
-| `80072194` | 8 | `Get` o `error` o `fstat` (+256) |
-| `8007219c` | 16 | `ioctl` o `M_WSPrint` o `CCFile::Control(char const*, ...)` (+1) |
-| `800721ac` | 8 | `Dump` o `Init` o `free` (+383) |
-| `800721b4` | 8 | `Dump` o `Init` o `free` (+383) |
-| `800721bc` | 8 | `Get` o `error` o `fstat` (+256) |
+| `80071f28` | 16 | `__fb_section_1_start` or `Af_Get_MinTime_ScanMode` |
+| `80071f38` | 8 | `Get` or `Copy` or `Init` (+253) |
+| `80071f40` | 316 | not recognized |
+| `8007207c` | 268 | not recognized |
+| `80072188` | 12 | `lseek` or `MCAceDBHandler::GetFloatField(int, int, void*)` |
+| `80072194` | 8 | `Get` or `error` or `fstat` (+256) |
+| `8007219c` | 16 | `ioctl` or `M_WSPrint` or `CCFile::Control(char const*, ...)` (+1) |
+| `800721ac` | 8 | `Dump` or `Init` or `free` (+383) |
+| `800721b4` | 8 | `Dump` or `Init` or `free` (+383) |
+| `800721bc` | 8 | `Get` or `error` or `fstat` (+256) |
 | `800721c4` | 8 | `_exit` |
-| `800721cc` | 8 | `Get` o `error` o `fstat` (+256) |
-| `800721d4` | 8 | `Dump` o `Init` o `free` (+383) |
-| `800721dc` | 8 | `Get` o `error` o `fstat` (+256) |
-| `800721e4` | 8 | `Get` o `error` o `fstat` (+256) |
-| `800721ec` | 8 | `Get` o `error` o `fstat` (+256) |
-| `800721f4` | 8 | `Get` o `error` o `fstat` (+256) |
-| `800721fc` | 8 | `Project_x` o `_libc_private_storage` |
+| `800721cc` | 8 | `Get` or `error` or `fstat` (+256) |
+| `800721d4` | 8 | `Dump` or `Init` or `free` (+383) |
+| `800721dc` | 8 | `Get` or `error` or `fstat` (+256) |
+| `800721e4` | 8 | `Get` or `error` or `fstat` (+256) |
+| `800721ec` | 8 | `Get` or `error` or `fstat` (+256) |
+| `800721f4` | 8 | `Get` or `error` or `fstat` (+256) |
+| `800721fc` | 8 | `Project_x` or `_libc_private_storage` |
 
-## Blocco a `81000400`
+## Block at `81000400`
 
-Circa 3 KB alla posizione `0x100640`, in istruzioni compatte MIPS16. È il **secondo avvio**: legge dalla memoria interna il codice residente e lo avvia. Le sue 12 funzioni sono descritte nello [studio sull'aggiornamento](../analisi/studio/aggiornamento.md).
+About 3 KB at position `0x100640`, in compact MIPS16 instructions. It is the **second boot**: it reads the resident code from internal memory and starts it. Its 12 functions are described in the [update study](../analisi/studio/aggiornamento.md).
 
-## Coprocessore audio
+## Audio coprocessor
 
-I quattro blocchi che si alternano a `bfc08000` sono programmi del codificatore AAC. Ognuno porta con sé i propri nomi.
+The four blocks that take turns at `bfc08000` are programs of the AAC encoder. Each one carries its own names.
 
 ### COPMASKING.BIN
 
-| Indirizzo | Byte | Funzione |
+| Address | Bytes | Function |
 |---|--:|---|
 | `bfc08000` | — | `CopBoot` |
 | `bfc08000` | — | `_start` |
@@ -1018,7 +1018,7 @@ I quattro blocchi che si alternano a `bfc08000` sono programmi del codificatore 
 
 ### COPNMRLOOP1.BIN
 
-| Indirizzo | Byte | Funzione |
+| Address | Bytes | Function |
 |---|--:|---|
 | `bfc08000` | — | `CopBoot` |
 | `bfc08000` | — | `_start` |
@@ -1044,7 +1044,7 @@ I quattro blocchi che si alternano a `bfc08000` sono programmi del codificatore 
 
 ### COPQTTABLE.BIN
 
-| Indirizzo | Byte | Funzione |
+| Address | Bytes | Function |
 |---|--:|---|
 | `bfc08000` | — | `CopBoot` |
 | `bfc08000` | — | `_start` |
@@ -1064,7 +1064,7 @@ I quattro blocchi che si alternano a `bfc08000` sono programmi del codificatore 
 
 ### COPTRANSFORM.BIN
 
-| Indirizzo | Byte | Funzione |
+| Address | Bytes | Function |
 |---|--:|---|
 | `bfc08000` | — | `CopBoot` |
 | `bfc08000` | — | `_start` |

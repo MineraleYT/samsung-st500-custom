@@ -1,47 +1,47 @@
-# Architettura
+# Architecture
 
-[Inizio](README.md)
+[Home](README.md)
 
-Processore MIPS a 32 bit little-endian, piattaforma Zoran COACH 10, sistema operativo ThreadX. Nome in codice della macchina: COLUMBUS_IEL.
+32-bit little-endian MIPS processor, Zoran COACH 10 platform, ThreadX operating system. Code name of the camera: COLUMBUS_IEL.
 
-## Strati
+## Layers
 
-| Strato | Prefissi tipici | Chi l'ha scritto |
+| Layer | Typical prefixes | Written by |
 |---|---|---|
-| Interfaccia e logica della camera | `HCE_`, `UI_`, `ui_osd_`, `Af_`, `Ae`, `Awb`, `IPC_` | Samsung |
-| Interfaccia tra i due | `Hce…` (la piattaforma chiama Samsung), `I43_…` (Samsung chiama la piattaforma) | entrambi |
-| Servizi | `App…`, `Still…`, `Browse…`, `DirectMovie…` | Zoran |
-| Sistema e driver | `Os…`, `Path…`, `Sensor…`, `Vopu…`, `_tx_…`, `_fx_…` | Zoran, Express Logic |
-| Componenti esterni | `FT_`, `HB_`, `png_`, `ImmVibe…`, `MC…`, `dio…` | terzi |
+| Interface and camera logic | `HCE_`, `UI_`, `ui_osd_`, `Af_`, `Ae`, `Awb`, `IPC_` | Samsung |
+| Link between the two | `Hce…` (the platform calls Samsung), `I43_…` (Samsung calls the platform) | both |
+| Services | `App…`, `Still…`, `Browse…`, `DirectMovie…` | Zoran |
+| System and drivers | `Os…`, `Path…`, `Sensor…`, `Vopu…`, `_tx_…`, `_fx_…` | Zoran, Express Logic |
+| External components | `FT_`, `HB_`, `png_`, `ImmVibe…`, `MC…`, `dio…` | third parties |
 
-L'attribuzione degli strati è una mia lettura di nomi e percorsi.
+The layers are deduced from names and paths.
 
-## Accensione
+## Power on
 
-`_start` → `main` → ThreadX → `tx_application_define` → thread `AppBootPrimary` → `AppBootSectionInit`, che carica le parti successive e avvia schermo e sensore → `HceProc` crea il thread di `HceMain` → `HCE_ChangeHCEMode4Bootup` entra nel primo modo.
+`_start` → `main` → ThreadX → `tx_application_define` → thread `AppBootPrimary` → `AppBootSectionInit`, which loads the other parts and starts display and sensor → `HceProc` creates the `HceMain` thread → `HCE_ChangeHCEMode4Bootup` enters the first mode.
 
-## Uno scatto, lato resa
+## One shot, image side
 
-`CaptureOnFileCreate` usa il puntatore a `HceCaptureDramManipulation`, che lavora sui dati in memoria in quest'ordine: fine stabilizzazione ottica, righe verticali, bianco (`AwbDramManipulationCapture`), riduzione del mosso, esposizione (`AeDramManipulationCapture`), infine `IPC_Setting`. È qui che passa anche il RAW. Un look personalizzato nel firmware andrebbe inserito in questi punti.
+`CaptureOnFileCreate` uses the pointer to `HceCaptureDramManipulation`, which works on the data in memory in this order: end of optical stabilization, vertical lines, white balance (`AwbDramManipulationCapture`), anti-shake filter, exposure (`AeDramManipulationCapture`), and last `IPC_Setting`. RAW saving also happens here. A custom look in the firmware would go in these places. Full list: [color study](../analisi/studio/colore.md#1-from-sensor-to-jpeg).
 
-## Parti del file di aggiornamento
+## Parts of the update file
 
-| Posizione nel file | Contenuto | Mappato |
+| Position in the file | Content | Mapped |
 |---|---|---|
-| `0x000200` | Caricatore per avvii dall'esterno, avvio a `80010040` | [Quasi tutto](codice-ausiliario.md), per confronto |
-| `0x100640` | Secondo avvio a `81000400`, circa 3 KB | [Sì](../analisi/studio/aggiornamento.md) |
-| `0x102640` | Codice residente, da `80000180` | Sì |
-| `0x1a0240` | Piattaforma, 3A e resa, da `80084b20` | Sì |
-| `0x33fc48` | Video, USB, riproduzione, volti e database, da `802244e8` | Sì |
-| `0x735ce4` | Logica camera, menu e scatto, da `8061a540`, e dati da `809a1130` | Sì |
-| `0xa44840` | Disco delle risorse | [Sì](risorse.md) |
-| `0xa4f240` – `0xa54a40` | Quattro programmi audio del coprocessore, a `bfc08000`, contenuti nel disco | [Sì](codice-ausiliario.md) |
+| `0x000200` | Loader for external boot, starts at `80010040` | [Almost all](codice-ausiliario.md), by comparison |
+| `0x100640` | Second boot at `81000400`, about 3 KB | [Yes](../analisi/studio/aggiornamento.md) |
+| `0x102640` | Resident code, from `80000180` | Yes |
+| `0x1a0240` | Platform, 3A and image processing, from `80084b20` | Yes |
+| `0x33fc48` | Video, USB, playback, faces and database, from `802244e8` | Yes |
+| `0x735ce4` | Camera logic, menus and shooting, from `8061a540`, and data from `809a1130` | Yes |
+| `0xa44840` | Resource disk | [Yes](risorse.md) |
+| `0xa4f240` – `0xa54a40` | Four audio programs for the coprocessor, at `bfc08000`, stored in the disk | [Yes](codice-ausiliario.md) |
 
-## Thread
+## Threads
 
-141 thread di cui il codice mostra chiaramente la funzione. Altri vengono creati con parametri calcolati e non compaiono. `UartAgent` in questa versione non serve comandi.
+141 threads whose function is clear in the code. Others are created with computed parameters and are not listed. `UartAgent` serves no commands in this version: bit 2 of the fixed setting `0x29` is 0 ([debug serial port](../analisi/studio/ottica-hardware.md#debug-serial-port)).
 
-| Nome | Funzione | Creato da |
+| Name | Function | Created by |
 |---|---|---|
 | — | [`OsThreadDynamicWaitAndTerminate`](sistema/funzioni-02.md) | [`OsThreadCreateDynamic`](sistema/funzioni-02.md) |
 | — | [`AppInitSensorProc`](avvio/funzioni-01.md) | [`AppInitSensorSupportFB`](avvio/funzioni-01.md) |
