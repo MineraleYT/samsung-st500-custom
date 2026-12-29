@@ -379,11 +379,11 @@
 | `GetAdcValue` | `80724238` | [Buttons, touch, motion and vibration](../comandi/funzioni-01.md) |
 | `GetAddrWidth` | `803005cc` | [Debug monitor](../monitor/funzioni-01.md) |
 | `GetAEBIndex` | `80003a40` | [Camera logic](../camera/funzioni-01.md) |
-| `GetAeMakerNoteBuffer` | `801d276c` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAeMakerNoteCount` | `801d27ac` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `GetAeMakerNoteBuffer` | `801d276c` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAeMakerNoteCount` | `801d27ac` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `GetAeStatisticsMutex` | `8014f534` | [Sensor](../sensore/funzioni-01.md) |
-| `GetAfMakerNoteBuffer` | `801d2778` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAfMakerNoteCount` | `801d27b4` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `GetAfMakerNoteBuffer` | `801d2778` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAfMakerNoteCount` | `801d27b4` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `GetAFTargetColor` | `8072ee0c` | [Camera logic](../camera/funzioni-02.md) |
 | `GetAllocSize` | `8000ba20` | [Operating system and hardware](../sistema/funzioni-01.md) |
 | `GetAngleGuideState` | `8072ee44` | [Camera logic](../camera/funzioni-02.md) |
@@ -392,8 +392,8 @@
 | `GetAngleShotWidth` | `8073cd88` | [Shooting modes](../modi/funzioni-01.md) |
 | `getAnimationState` | `808520d8` | [Menus and screens](../interfaccia/funzioni-05.md) |
 | `getArabicProperties` | `80885030` | [Generic libraries](../librerie/funzioni-06.md) |
-| `GetAsdMakerNoteBuffer` | `801d2790` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAsdMakerNoteCount` | `801d27c4` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `GetAsdMakerNoteBuffer` | `801d2790` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAsdMakerNoteCount` | `801d27c4` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `getAttributeId` | `80248948` | [Generic libraries](../librerie/funzioni-01.md) |
 | `GetAvailableShot` | `80740104` | [Camera logic](../camera/funzioni-03.md) |
 | `GetAvGetAaczDecoderFn` | `8027fd4c` | [Video](../video/funzioni-04.md) |
@@ -454,10 +454,10 @@
 | `GetAviResumeData` | `80317ccc` | [Video](../video/funzioni-05.md) |
 | `GetAviResumeFileName` | `80317e68` | [Video](../video/funzioni-05.md) |
 | `GetAVTVColorStatus` | `80730bc4` | [Camera logic](../camera/funzioni-03.md) |
-| `GetAwb01MakerNoteBuffer` | `801d2754` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAwb01MakerNoteCount` | `801d279c` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAwb02MakerNoteBuffer` | `801d2760` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetAwb02MakerNoteCount` | `801d27a4` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `GetAwb01MakerNoteBuffer` | `801d2754` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAwb01MakerNoteCount` | `801d279c` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAwb02MakerNoteBuffer` | `801d2760` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetAwb02MakerNoteCount` | `801d27a4` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `GetBatLevel` | `80722eb0` | [Buttons, touch, motion and vibration](../comandi/funzioni-01.md) |
 | `GetBlockSizeAddress` | `80301d40` | [Debug monitor](../monitor/funzioni-01.md) |
 | `GetBootupStatus` | `8072e1e8` | [Camera logic](../camera/funzioni-02.md) |
@@ -524,8 +524,8 @@
 | `GetImageSize_240LCD` | `80756d1c` | [Photo playback and editing](../riproduzione/funzioni-03.md) |
 | `GetIndexOfAdjStrokes` | `8081d330` | [Buttons, touch, motion and vibration](../comandi/funzioni-02.md) |
 | `GetIndexOfDotStrokes` | `8081d0fc` | [Buttons, touch, motion and vibration](../comandi/funzioni-02.md) |
-| `GetIPCMakerNoteBuffer` | `801d2784` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `GetIPCMakerNoteCount` | `801d27bc` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `GetIPCMakerNoteBuffer` | `801d2784` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `GetIPCMakerNoteCount` | `801d27bc` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `GetIsChangeMode` | `8072eac8` | [Camera logic](../camera/funzioni-02.md) |
 | `GetIsCurrCardExist` | `8072e248` | [Camera logic](../camera/funzioni-02.md) |
 | `GetIsDZoomProcessing` | `8072e230` | [Camera logic](../camera/funzioni-02.md) |
@@ -893,12 +893,12 @@
 | `GpioWritePuPdGroups` | `80028aa4` | [Operating system and hardware](../sistema/funzioni-01.md) |
 | `GpioWritePuPdPins` | `80028a80` | [Operating system and hardware](../sistema/funzioni-01.md) |
 | `GPOS_Do_Glyph_Lookup` | `80896510` | [Generic libraries](../librerie/funzioni-06.md) |
-| `gradientX_U` | `808a6420` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `gradientX_V` | `808a64ec` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `gradientX_Y` | `808a6320` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `gradientY_U` | `808a6674` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `gradientY_V` | `808a6724` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `gradientY_Y` | `808a65b8` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `gradientX_U` | `808a6420` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `gradientX_V` | `808a64ec` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `gradientX_Y` | `808a6320` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `gradientY_U` | `808a6674` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `gradientY_V` | `808a6724` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `gradientY_Y` | `808a65b8` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `GraphCreate` | `80226b8c` | [Video](../video/funzioni-01.md) |
 | `GraphDefaultProc` | `80227084` | [Video](../video/funzioni-01.md) |
 | `GraphDestroy` | `80226d70` | [Video](../video/funzioni-01.md) |
@@ -933,7 +933,7 @@
 | `gray_conic_to` | `80874980` | [Generic libraries](../librerie/funzioni-05.md) |
 | `gray_convert_glyph_inner` | `808753a8` | [Generic libraries](../librerie/funzioni-05.md) |
 | `gray_cubic_to` | `80874c98` | [Generic libraries](../librerie/funzioni-05.md) |
-| `Gray_Histogram` | `808a327c` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `Gray_Histogram` | `808a327c` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `gray_hline` | `808751d0` | [Generic libraries](../librerie/funzioni-05.md) |
 | `gray_line_to` | `80874950` | [Generic libraries](../librerie/funzioni-05.md) |
 | `gray_move_to` | `8087489c` | [Generic libraries](../librerie/funzioni-05.md) |

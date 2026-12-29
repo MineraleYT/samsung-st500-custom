@@ -682,13 +682,13 @@
 | `HceWavRecSingleAudioBufferCB` | `80700490` | [Camera logic](../camera/funzioni-01.md) |
 | `HceWindowAfReady` | `807003e0` | [Camera logic](../camera/funzioni-01.md) |
 | `heapSort(void*, long, long, long (*)(void const*, void const*))` | `80552c38` | [Album database](../album/funzioni-02.md) |
-| `HessianMatrix` | `808a67d4` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `HessianMatrix` | `808a67d4` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `hex` | `8003eb2c` | [Operating system and hardware](../sistema/funzioni-02.md) |
 | `hexToInt` | `8003eda8` | [Operating system and hardware](../sistema/funzioni-02.md) |
 | `hIntCompare(void const*, void const*)` | `80552db4` | [Album database](../album/funzioni-02.md) |
 | `HistCaptureProcessFrame` | `80177fb8` | [Zoran platform services](../piattaforma/funzioni-02.md) |
 | `HistInit` | `80177d4c` | [Zoran platform services](../piattaforma/funzioni-02.md) |
-| `Histogram_Normalize` | `808a32e8` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `Histogram_Normalize` | `808a32e8` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `HistogramAddElement` | `800f4d5c` | [Image pipeline](../immagine/funzioni-01.md) |
 | `HistogramFindRegionPeaks` | `800f4df0` | [Image pipeline](../immagine/funzioni-01.md) |
 | `HistogramInit` | `800f4dcc` | [Image pipeline](../immagine/funzioni-01.md) |

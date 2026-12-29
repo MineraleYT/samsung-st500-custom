@@ -1,6 +1,6 @@
-# Scenes, tracking and digital stabilization: functions, part 1 of 1
+# Scenes, tracking and anti-shake filter: functions, part 1 of 1
 
-[Home](../README.md) · [Scenes, tracking and digital stabilization](README.md)
+[Home](../README.md) · [Scenes, tracking and anti-shake filter](README.md)
 
 ## Scattered functions
 
@@ -221,7 +221,7 @@
 | `8071b5d4` | `AD_SWDIS_Main` | 300 | Data: `GrDiffLUT_alpha1`, `DIS_ImageWidth`, `AE_Tvalue` | `Set_DIS_parameter`, `DirectPoolAllocEx`, `HandShakeReduction_LowISO`, `DirectPoolFreeEx`, `HandShakeReduction_HighISO` | `AD_SWDIS_MainFunc` |
 | `8071b700` | `AD_SWDIS_Main_Cop` | 540 | Data: `GrDiffLUT_alpha1`, `DIS_ImageWidth`, `DIS_ImageHeight` +2 | `Set_DIS_parameter`, `DirectPoolAllocEx`, `RunThreadOnCopNB`, `HandShakeReduction_HighISO_Cop`, `READ_HW_VER_C10` +3 | — |
 
-## Digital stabilization and tracking
+## Anti-shake noise filter and tracking
 
 34 functions, `8071b91c` to `8071c004`. Grouping deduced.
 

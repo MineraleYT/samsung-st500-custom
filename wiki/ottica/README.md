@@ -4,11 +4,11 @@
 
 Optical stabilizer (`OIS_…`), CCD timing generator and zoom steps.
 
-**132 functions**, 29 KB of code.
+**128 functions**, 28 KB of code.
 
 ## Most called functions
 
-`OIS_Run_Cmd` (22), `OIS_Run_Status` (22), `SensorConfigView` (15), `OIS_SetOISStatus` (14), `ZoomClose` (13), `SensorConfigCapture` (12), `InitDZoomStep` (10), `OIS_ReturntoCenter_1` (10), `OIS_GetOISStatus` (9), `OIS_Stop_Centering` (7), `NAND_MarkBadBlock` (6), `CCD_PowerOff` (5)
+`OIS_Run_Cmd` (22), `OIS_Run_Status` (22), `SensorConfigView` (15), `OIS_SetOISStatus` (14), `ZoomClose` (13), `SensorConfigCapture` (12), `InitDZoomStep` (10), `OIS_ReturntoCenter_1` (10), `OIS_GetOISStatus` (9), `OIS_Stop_Centering` (7), `CCD_PowerOff` (5), `CCD_SleepMode` (5)
 
 ## Largest functions
 
@@ -21,4 +21,4 @@ Optical stabilizer (`OIS_…`), CCD timing generator and zoom steps.
 | CCD, timing generator and zoom | deduced | 58 | `80054ebc`–`8005a3f4` | [funzioni-01](funzioni-01.md) |
 | Optical image stabilizer (OIS) | deduced | 68 | `8005af10`–`8005c760` | [funzioni-01](funzioni-01.md) |
 | Hce/System/Columbus/OIS/OIS.c | certain | 1 | `8005c7d8`–`8005c7d8` | [funzioni-01](funzioni-01.md) |
-| Between Hce/System/Columbus/OIS/OIS.c and Hce/System/Columbus/UserArea/UserAreaInterface.c | deduced | 5 | `8005ca70`–`8005cca4` | [funzioni-01](funzioni-01.md) |
+| Between Hce/System/Columbus/OIS/OIS.c and Hce/System/Columbus/UserArea/UserAreaInterface.c | deduced | 1 | `8005ca70`–`8005ca70` | [funzioni-01](funzioni-01.md) |

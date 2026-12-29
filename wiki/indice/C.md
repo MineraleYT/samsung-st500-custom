@@ -1040,8 +1040,8 @@
 | `CreateVideoRendererFilter` | `8023f770` | [Video](../video/funzioni-02.md) |
 | `createVTable` | `805d77ec` | [Album database](../album/funzioni-07.md) |
 | `CreateWriterRendererFilter` | `80237034` | [Video](../video/funzioni-02.md) |
-| `CropBlockImg` | `808a40fc` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `CropImageData` | `808a629c` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `CropBlockImg` | `808a40fc` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `CropImageData` | `808a629c` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `CShortBlock_FrequencyToTime` | `808dc000` | [Audio](../audio/funzioni-02.md) |
 | `CShortBlock_Init` | `808dab94` | [Audio](../audio/funzioni-02.md) |
 | `CShortBlock_InverseTransform` | `808de850` | [Audio](../audio/funzioni-02.md) |

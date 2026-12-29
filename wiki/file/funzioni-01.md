@@ -116,6 +116,17 @@
 | `8002911c` | `BlockingPrint` | 424 | Data: `uiMonitorType`, `bPrintEnabled`, `txBlockingMutex` +3 | `_tx_mutex_get`, `strncpy`, `_tx_mutex_put`, `UsbDeviceWrite`, `CguUnitGetEnabled` +3 | `read`, `Printf_B`, `NotBlockingMain` |
 | `800292c4` | `Printf_B` | 444 | Data: `bDebugInitiated`, `bPrintEnabled`, `_libc_data` | `READ_HW_VER_C10`, `vsnprintf`, `strlen`, `_tx_is_in_isr_handling`, `BlockingPrint` +2 | `HceRegisterAudioCodec`, `HceGetExternalCardType`, `HceGetExternalSecondaryCardType`, `HceGetResidentMemoryType`, `TopplyDlcdInit` +1005 |
 
+## Internal NAND memory blocks
+
+4 functions, `8005cac0` to `8005cca4`. Grouping deduced.
+
+| Address | Function | Bytes | Seen in the code | Calls | Called by |
+|---|---|--:|---|---|---|
+| `8005cac0` | `NAND_MarkBadBlock` | 168 |  | `DirectMediaAccess` | `NAND_CheckBlockOk`, `NAND_EraseBlock`, `SubNandRead_Block`, `SubNandWrite_Block`, `NAND_IF_ReadPage` +1 |
+| `8005cb68` | `NAND_CheckBlockOk` | 184 |  | `DirectMediaAccess`, `NAND_MarkBadBlock` | `SubNandRead_Block`, `SubNandWrite_Block`, `NAND_IF_WritePage` |
+| `8005cc20` | `NAND_EraseBlock` | 132 |  | `DirectMediaAccess`, `NAND_MarkBadBlock` | `SubNandWrite_Block`, `NAND_IF_WritePage` |
+| `8005cca4` | `SubNandRead_Block` | 276 |  | `NAND_CheckBlockOk`, `DirectMediaAccess`, `NAND_MarkBadBlock` | `NAND_ReadBlock`, `NAND_ReadBlock_Test` |
+
 ## Hce/System/Columbus/UserArea/UserAreaInterface.c
 
 4 functions, `8005cdb8` to `8005d900`. Source file certain.

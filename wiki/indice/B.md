@@ -61,7 +61,7 @@
 | `big2_toUtf16` | `80250888` | [Generic libraries](../librerie/funzioni-01.md) |
 | `big2_toUtf8` | `802506fc` | [Generic libraries](../librerie/funzioni-01.md) |
 | `Binarization` | `80371ec8` | [Faces](../volti/funzioni-01.md) |
-| `Binarize_Gray_Edge_map` | `808a3030` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `Binarize_Gray_Edge_map` | `808a3030` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `binary_search_mixed_encoding_fdes` | `802c6e3c` | [Generic libraries](../librerie/funzioni-01.md) |
 | `binary_search_single_encoding_fdes` | `802c6d08` | [Generic libraries](../librerie/funzioni-01.md) |
 | `binary_search_unencoded_fdes` | `802c6c9c` | [Generic libraries](../librerie/funzioni-01.md) |
@@ -88,16 +88,16 @@
 | `BlitFont` | `800e4fcc` | [Displays and drawing](../display/funzioni-02.md) |
 | `block_size` | `808ac710` | [Operating system and hardware](../sistema/funzioni-03.md) |
 | `BlockAddrToRedundant` | `802e3204` | [Firmware update](../aggiornamento/funzioni-01.md) |
-| `BlockAnalyzer` | `808a41a0` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `BlockAnalyzerCenter` | `808a439c` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `BlockAnalyzer` | `808a41a0` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `BlockAnalyzerCenter` | `808a439c` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `BlockBurn` | `802e3868` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockBurn` | `802e7afc` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockBurn` | `802eaf38` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockGetRedundant` | `802e308c` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockGetRedundant` | `802e7500` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockGetRedundant` | `802ea8a4` | [Firmware update](../aggiornamento/funzioni-01.md) |
-| `BlockImageCalc_Top` | `808a7468` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `BlockImageCalc_TOP_Cop` | `808a6f44` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `BlockImageCalc_Top` | `808a7468` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `BlockImageCalc_TOP_Cop` | `808a6f44` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `BlockingPrint` | `8002911c` | [Files and storage](../file/funzioni-01.md) |
 | `BlockIsBad` | `802e3180` | [Firmware update](../aggiornamento/funzioni-01.md) |
 | `BlockIsBad` | `802e7538` | [Firmware update](../aggiornamento/funzioni-01.md) |

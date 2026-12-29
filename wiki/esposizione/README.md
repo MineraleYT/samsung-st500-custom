@@ -2,7 +2,7 @@
 
 [Home](../README.md)
 
-Light metering, program line, aperture, shutter, ISO, gamma and lens shading correction (LSC). `AeSetPhotoStylerGamma` picks the Photo Styler tone curve. `AeDebugInit` reads the debug files from the card.
+Light metering, program line, aperture, shutter, ISO, gamma and lens shading correction (LSC). `AeSetPhotoStylerGamma` picks the Photo Styler tone curve. `AeDebugInit` reads the debug files from the card. `AeSystemShutterIndexToAV` and `AeSystemLTShutterIndexToAV` return shutter times (Tv), despite the "AV" in the name.
 
 **771 functions**, 136 KB of code.
 

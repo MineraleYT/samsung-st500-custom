@@ -875,7 +875,7 @@
 | `InvalidateDCacheRegionByAddr` | `8002fe4c` | [Operating system and hardware](../sistema/funzioni-02.md) |
 | `InvalidateDcacheRegionByIndex` | `8002bebc` | [Operating system and hardware](../sistema/funzioni-01.md) |
 | `InvalidateInputBuffer` | `808c1b04` | [Audio](../audio/funzioni-02.md) |
-| `InverseHessian` | `808a69f8` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `InverseHessian` | `808a69f8` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `InverseQuantize` | `808dcd34` | [Audio](../audio/funzioni-02.md) |
 | `invFixp` | `808e2c24` | [Audio](../audio/funzioni-02.md) |
 | `InvLdDataVector` | `808e2674` | [Audio](../audio/funzioni-02.md) |

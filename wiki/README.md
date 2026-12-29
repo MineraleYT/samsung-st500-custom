@@ -46,11 +46,11 @@ To customize the look: [Image rendering](resa/README.md), [White balance and col
 | [Menus and screens](interfaccia/README.md) | 1,848 | 461 KB |
 | [Displays and drawing](display/README.md) | 539 | 199 KB |
 | [Sensor](sensore/README.md) | 308 | 102 KB |
-| [Optical stabilizer and zoom](ottica/README.md) | 132 | 29 KB |
+| [Optical stabilizer and zoom](ottica/README.md) | 128 | 28 KB |
 | [Autofocus](fuoco/README.md) | 473 | 117 KB |
 | [Auto exposure](esposizione/README.md) | 771 | 136 KB |
 | [White balance and color](bianco/README.md) | 228 | 66 KB |
-| [Scenes, tracking and digital stabilization](scene/README.md) | 257 | 47 KB |
+| [Scenes, tracking and anti-shake filter](scene/README.md) | 257 | 47 KB |
 | [Faces](volti/README.md) | 945 | 314 KB |
 | [Image rendering (IPC)](resa/README.md) | 186 | 42 KB |
 | [Image pipeline](immagine/README.md) | 588 | 305 KB |
@@ -59,7 +59,7 @@ To customize the look: [Image rendering](resa/README.md), [White balance and col
 | [Audio](audio/README.md) | 621 | 215 KB |
 | [Photo playback and editing](riproduzione/README.md) | 922 | 151 KB |
 | [Album database](album/README.md) | 2,902 | 703 KB |
-| [Files and storage](file/README.md) | 371 | 159 KB |
+| [Files and storage](file/README.md) | 375 | 159 KB |
 | [USB, PTP and printing](usb/README.md) | 1,178 | 233 KB |
 | [Zoran platform services](piattaforma/README.md) | 1,509 | 354 KB |
 | [Debug monitor](monitor/README.md) | 369 | 95 KB |

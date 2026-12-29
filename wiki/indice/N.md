@@ -4,12 +4,12 @@
 
 | Function | Address | Area |
 |---|---|---|
-| `NAND_CheckBlockOk` | `8005cb68` | [Optical stabilizer and zoom](../ottica/funzioni-01.md) |
+| `NAND_CheckBlockOk` | `8005cb68` | [Files and storage](../file/funzioni-01.md) |
 | `NAND_DumpMirroredBlock` | `8035aadc` | [Factory, calibration and logging](../fabbrica/funzioni-01.md) |
-| `NAND_EraseBlock` | `8005cc20` | [Optical stabilizer and zoom](../ottica/funzioni-01.md) |
+| `NAND_EraseBlock` | `8005cc20` | [Files and storage](../file/funzioni-01.md) |
 | `NAND_IF_ReadPage` | `8005dcb8` | [Factory, calibration and logging](../fabbrica/funzioni-01.md) |
 | `NAND_IF_WritePage` | `8005dd9c` | [Factory, calibration and logging](../fabbrica/funzioni-01.md) |
-| `NAND_MarkBadBlock` | `8005cac0` | [Optical stabilizer and zoom](../ottica/funzioni-01.md) |
+| `NAND_MarkBadBlock` | `8005cac0` | [Files and storage](../file/funzioni-01.md) |
 | `NAND_ReadBlock` | `8005cdb8` | [Files and storage](../file/funzioni-01.md) |
 | `NAND_ReadBlock_Test` | `8005d900` | [Files and storage](../file/funzioni-01.md) |
 | `NAND_WriteBlock` | `8005d4b4` | [Files and storage](../file/funzioni-01.md) |

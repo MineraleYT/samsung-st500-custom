@@ -4,7 +4,7 @@
 
 File system, SD card, internal NAND memory, sector translation, DCIM folders and user area.
 
-**371 functions**, 159 KB of code.
+**375 functions**, 159 KB of code.
 
 ## Most called functions
 
@@ -23,6 +23,7 @@ File system, SD card, internal NAND memory, sector translation, DCIM folders and
 | Between Os/Fs/Fcu/FcuMediaInfo.c and Os/Fs/Fcu/Nand\_/Fcu\_nand.c | deduced | 2 | `8001b748`–`8001b768` | [funzioni-01](funzioni-01.md) |
 | Os/Fs/Fcu/Nand\_/Fcu\_nand.c | certain | 3 | `8001b7c4`–`8001c55c` | [funzioni-01](funzioni-01.md) |
 | Between Os/Fs/Fcu/Nand\_/Fcu\_nand.c and Os/Misc/Debug.c | deduced | 40 | `8001c5c4`–`800292c4` | [funzioni-01](funzioni-01.md) |
+| Internal NAND memory blocks | deduced | 4 | `8005cac0`–`8005cca4` | [funzioni-01](funzioni-01.md) |
 | Hce/System/Columbus/UserArea/UserAreaInterface.c | certain | 4 | `8005cdb8`–`8005d900` | [funzioni-01](funzioni-01.md) |
 | Between Ip/Vopu/VOPUExcelFixPt.c and Os/Fs/Fx/fx\_fwb.c | deduced | 21 | `800be458`–`800c0b10` | [funzioni-01](funzioni-01.md) |
 | Os/Fs/Fx/fx\_fwb.c | certain | 3 | `800c0b48`–`800c1500` | [funzioni-01](funzioni-01.md) |

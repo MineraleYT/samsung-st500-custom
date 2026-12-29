@@ -152,12 +152,8 @@
 
 ## Between Hce/System/Columbus/OIS/OIS.c and Hce/System/Columbus/UserArea/UserAreaInterface.c
 
-5 functions, `8005ca70` to `8005cca4`. Grouping deduced.
+1 function, `8005ca70` to `8005ca70`. Grouping deduced.
 
 | Address | Function | Bytes | Seen in the code | Calls | Called by |
 |---|---|--:|---|---|---|
 | `8005ca70` | `OIS_DownloadFW` | 80 |  | `I43_MountStorageMedia`, `OIS_Mode_Download`, `OsThreadSleepMS`, `OIS_ZReset`, `OIS_Download` +1 | `Init_HmCreate` |
-| `8005cac0` | `NAND_MarkBadBlock` | 168 |  | `DirectMediaAccess` | `NAND_CheckBlockOk`, `NAND_EraseBlock`, `SubNandRead_Block`, `SubNandWrite_Block`, `NAND_IF_ReadPage` +1 |
-| `8005cb68` | `NAND_CheckBlockOk` | 184 |  | `DirectMediaAccess`, `NAND_MarkBadBlock` | `SubNandRead_Block`, `SubNandWrite_Block`, `NAND_IF_WritePage` |
-| `8005cc20` | `NAND_EraseBlock` | 132 |  | `DirectMediaAccess`, `NAND_MarkBadBlock` | `SubNandWrite_Block`, `NAND_IF_WritePage` |
-| `8005cca4` | `SubNandRead_Block` | 276 |  | `NAND_CheckBlockOk`, `DirectMediaAccess`, `NAND_MarkBadBlock` | `NAND_ReadBlock`, `NAND_ReadBlock_Test` |

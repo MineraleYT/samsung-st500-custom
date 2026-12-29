@@ -123,8 +123,8 @@
 | `erhand` | `804588f4` | [Faces](../volti/funzioni-02.md) |
 | `error` | `80253674` | [Generic libraries](../librerie/funzioni-01.md) |
 | `ErrorHandling` | `8073097c` | [Camera logic](../camera/funzioni-03.md) |
-| `ErrorImageCount` | `808a6e20` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
-| `ErrorImageSum` | `808a6c70` | [Scenes, tracking and digital stabilization](../scene/funzioni-01.md) |
+| `ErrorImageCount` | `808a6e20` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
+| `ErrorImageSum` | `808a6c70` | [Scenes, tracking and anti-shake filter](../scene/funzioni-01.md) |
 | `ErrorInit` | `80730810` | [Camera logic](../camera/funzioni-03.md) |
 | `errorProcessor` | `80246e9c` | [Generic libraries](../librerie/funzioni-01.md) |
 | `Escape_1cut_ModeChange` | `8073c3d0` | [Shooting modes](../modi/funzioni-01.md) |
